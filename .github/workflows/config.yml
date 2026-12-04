@@ -1,9 +1,15 @@
 ## Nombre del workflow, aparece en la UI de GitHub Actions
 name: Ateneo
 
-## Define cuándo se ejecuta el workflow: en cualquier push a cualquier rama
+## Cut Release ejecuta este workflow sobre release/<semver>: el PR abierto con
+## GITHUB_TOKEN no dispara pull_request ni push, y sin esto faltarían los checks requeridos.
+# cut-release: dispatch
+
+## Define cuándo se ejecuta el workflow: en cualquier push a cualquier rama,
+## o a pedido (workflow_dispatch)
 on:
   push: 
+  workflow_dispatch: {}
 
 jobs:
   backend:
