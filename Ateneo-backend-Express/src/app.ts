@@ -3,11 +3,16 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import morgan from 'morgan';
 import router from 'src/routes/index-routes';
+import { parseTrustProxy } from 'src/utils/parse-trust-proxy';
 
 dotenv.config();
 
 const app = express();
-const { URL_BASE } = process.env;
+const { URL_BASE, TRUST_PROXY } = process.env;
+
+if (TRUST_PROXY) {
+    app.set('trust proxy', parseTrustProxy(TRUST_PROXY));
+}
 
 // El body legítimo más grande es el de una clase: description (columna TEXT, hasta 65.535 bytes) + absentStudents
 const BODY_SIZE_LIMIT = '100kb';
