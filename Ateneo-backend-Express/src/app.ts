@@ -9,17 +9,22 @@ dotenv.config();
 const app = express();
 const { URL_BASE } = process.env;
 
+// El body legítimo más grande es el de una clase: description (columna TEXT, hasta 65.535 bytes) + absentStudents
+const BODY_SIZE_LIMIT = '100kb';
+const BODY_TOO_LARGE_MESSAGE = 'El contenido enviado supera el tamaño máximo permitido';
+
 // Middlewares
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use(express.json({ limit: '50mb' }));
 app.use(morgan('dev'));
 
-// Configuración de CORS
+// Configuración de CORS (antes de los parsers para que sus errores también lleven los headers de CORS)
 app.use(
     cors({
         origin: URL_BASE
     })
 );
+
+app.use(express.urlencoded({ extended: true, limit: BODY_SIZE_LIMIT }));
+app.use(express.json({ limit: BODY_SIZE_LIMIT }));
 
 // Rutas
 app.use('/', router);
@@ -27,7 +32,7 @@ app.use('/', router);
 // Middleware para manejo de errores
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
     const status = err.status || 500;
-    const message = err.message || 'Internal Server Error';
+    const message = err.type === 'entity.too.large' ? BODY_TOO_LARGE_MESSAGE : err.message || 'Internal Server Error';
     console.error(`Error ${status}: ${message}`);
     res.status(status).json({
         status,

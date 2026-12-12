@@ -20,7 +20,7 @@ export const RequestPasswordResetController = async (params: RequestPasswordRese
     }
 
     // Generar código de reseteo
-    const resetCode = generateResetPasswordCode(professor.id);
+    const resetCode = generateResetPasswordCode();
     const now = new Date();
 
     // Actualizar la base de datos con el código y la fecha
