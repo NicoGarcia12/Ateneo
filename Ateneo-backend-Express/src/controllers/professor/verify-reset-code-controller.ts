@@ -1,4 +1,4 @@
-import { GetProfessorByEmailHelper } from 'src/helpers/professor/get-professor-by-email-helper';
+import { GetProfessorResetCodeByEmailHelper } from 'src/helpers/professor/get-professor-reset-code-by-email-helper';
 import { isResetCodeValid } from 'src/utils/generate-reset-password-code';
 import { NotFoundError, UnauthorizedError } from 'src/utils/custom-errors';
 
@@ -16,7 +16,7 @@ export const VerifyResetCodeController = async (params: VerifyResetCodeControlle
     const { email, code } = params;
 
     // Buscar profesor por email
-    const professor = await GetProfessorByEmailHelper(email);
+    const professor = await GetProfessorResetCodeByEmailHelper(email);
 
     if (!professor) {
         throw new NotFoundError('No se encontró un profesor con ese email');

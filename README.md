@@ -127,6 +127,9 @@ URL_BASE=http://localhost:4200
 # JWT
 JWT_SECRET_KEY=tu_clave_secreta_muy_segura
 
+# Seed (solo si vas a cargar datos de prueba): completá con una contraseña propia de al menos 8 caracteres
+SEED_PROFESSOR_PASSWORD=
+
 # SMTP (opcional - solo si usarás envío de emails)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
@@ -177,6 +180,10 @@ Este comando:
 ```bash
 npm run seed
 ```
+
+El seed crea el profesor de prueba `profesor.demo@example.com` con la contraseña definida en `SEED_PROFESSOR_PASSWORD`. Si esa variable falta, está vacía o tiene menos de 8 caracteres, el seed corta con un error sin tocar la base.
+
+Las cuentas sembradas usan mails `@example.com`, que no reciben correo: para probar la recuperación de contraseña hay que registrar un profesor con un mail propio.
 
 ### **Paso 7: Iniciar el servidor backend**
 
