@@ -2,8 +2,11 @@
 import { PrismaClient, GradeType } from '@prisma/client';
 import { execSync } from 'child_process';
 import bcrypt from 'bcrypt';
+import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+
+dotenv.config();
 
 const prisma = new PrismaClient();
 
@@ -26,9 +29,8 @@ async function resetDatabase() {
     }
 }
 
-async function main() {
-    // Hashear la contraseña 'password'
-    const hashedPassword = await bcrypt.hash('Garcia1234', 10);
+async function main(professorPassword: string) {
+    const hashedPassword = await bcrypt.hash(professorPassword, 10);
 
     // Fechas base para las notas
     // Asegurar que today sea una fecha válida (sin hora)
@@ -45,9 +47,9 @@ async function main() {
     const Profesor1 = await prisma.professor.create({
         data: {
             id: 'prof1',
-            firstName: 'Nico',
-            lastName: 'García',
-            email: 'nicolasgarcia9812@hotmail.com',
+            firstName: 'Profesor',
+            lastName: 'Demo',
+            email: 'profesor.demo@example.com',
             password: hashedPassword,
             emailActivated: true
         }
@@ -57,21 +59,21 @@ async function main() {
     const Alumno1 = await prisma.student.create({
         data: {
             id: 'stu1',
-            firstName: 'Abel',
-            lastName: 'Ibañez',
+            firstName: 'Alumno',
+            lastName: 'Uno',
             dni: 10000001n,
-            email: 'nicolasgarcia9812@hotmail.com',
-            phone: '2604624001'
+            email: 'alumno.uno@example.com',
+            phone: '0000000001'
         }
     });
     const Alumno2 = await prisma.student.create({
         data: {
             id: 'stu2',
-            firstName: 'Nicolás',
-            lastName: 'Lopez',
+            firstName: 'Alumno',
+            lastName: 'Dos',
             dni: 10000002n,
-            email: 'garcianicolas1298@gmail.com',
-            phone: '2604621425'
+            email: 'alumno.dos@example.com',
+            phone: '0000000002'
         }
     });
 
@@ -335,16 +337,25 @@ async function main() {
 }
 
 // MAIN
+const SEED_PROFESSOR_PASSWORD_MIN_LENGTH = 8;
+const seedProfessorPassword = process.env['SEED_PROFESSOR_PASSWORD']?.trim();
+if (!seedProfessorPassword || seedProfessorPassword.length < SEED_PROFESSOR_PASSWORD_MIN_LENGTH) {
+    console.error(
+        `La variable de entorno SEED_PROFESSOR_PASSWORD falta o tiene menos de ${SEED_PROFESSOR_PASSWORD_MIN_LENGTH} caracteres: definila en el .env antes de correr el seed.`
+    );
+    process.exit(1);
+}
+
 const args = process.argv.slice(2);
 if (args.includes('--reset')) {
     resetDatabase()
-        .then(main)
+        .then(() => main(seedProfessorPassword))
         .catch(console.error)
         .finally(async () => {
             await prisma.$disconnect();
         });
 } else {
-    main()
+    main(seedProfessorPassword)
         .catch(console.error)
         .finally(async () => {
             await prisma.$disconnect();
