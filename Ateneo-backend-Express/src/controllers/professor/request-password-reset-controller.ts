@@ -4,6 +4,7 @@ import { generateResetPasswordCode } from 'src/utils/generate-reset-password-cod
 import { generateResetPasswordEmailHtml } from 'src/utils/generate-reset-password-email-html';
 import { sendEmail } from 'src/utils/email-service';
 import { NotFoundError, InternalError } from 'src/utils/custom-errors';
+import { normalizeEmail } from 'src/utils/normalize-email';
 
 export interface RequestPasswordResetControllerParams {
     email: string;
@@ -13,7 +14,7 @@ export const RequestPasswordResetController = async (params: RequestPasswordRese
     const { email } = params;
 
     // Buscar profesor por email
-    const professor = await GetProfessorByEmailHelper(email);
+    const professor = await GetProfessorByEmailHelper(normalizeEmail(email));
 
     if (!professor) {
         throw new NotFoundError('No se encontró un profesor con ese email');

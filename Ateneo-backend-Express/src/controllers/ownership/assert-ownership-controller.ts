@@ -6,6 +6,7 @@ import {
 } from 'src/helpers/ownership/get-resource-owner-helper';
 import { AuthenticatedProfessor } from 'src/types/authenticated-professor';
 import { ForbiddenError, NotFoundError } from 'src/utils/custom-errors';
+import { normalizeEmail } from 'src/utils/normalize-email';
 
 export type OwnershipAssertion = (resourceId: string, professor: AuthenticatedProfessor) => Promise<void>;
 
@@ -78,7 +79,7 @@ export const AssertOwnProfessorController: OwnershipAssertion = async (professor
 };
 
 export const AssertOwnProfessorEmailController: OwnershipAssertion = async (email, professor) => {
-    if (email.toLowerCase() !== professor.email.toLowerCase()) {
+    if (normalizeEmail(email) !== professor.email) {
         throw new ForbiddenError(OTHER_PROFESSOR_MESSAGE);
     }
 };

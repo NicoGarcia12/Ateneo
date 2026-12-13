@@ -2,16 +2,20 @@
     "name": "ateneo-backend-express",
     "version": "1.0.0",
     "description": "",
-    "main": "index.js",
+    "main": "dist/index.js",
+    "engines": {
+        "node": "24.x"
+    },
     "scripts": {
         "test": "jest",
         "test:types": "tsc --noEmit -p tsconfig.spec.json",
-        "start": "ts-node -r tsconfig-paths/register index.ts",
+        "dev": "ts-node -r tsconfig-paths/register index.ts",
+        "start": "node dist/index.js",
         "prettier": "npx prettier --write .   ",
-        "build": "tsc",
+        "build": "prisma generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json && node -e \"require('fs').cpSync('assets', 'dist/assets', { recursive: true })\"",
         "seed:reset": "ts-node prisma/seed.ts --reset",
         "prisma:studio": "npx prisma studio",
-        "prisma:migrate": "prisma migrate dev --config=prisma/prisma.config.ts",
+        "prisma:migrate": "prisma migrate dev",
         "seed": "ts-node prisma/seed.ts",
         "prisma:reset": "npx prisma migrate reset",
         "prisma:generate": "npx prisma generate",
@@ -52,6 +56,7 @@
         "supertest": "^7.3.2",
         "ts-jest": "^29.4.15",
         "ts-node": "^10.9.2",
+        "tsc-alias": "^1.9.12",
         "tsconfig-paths": "^4.2.0",
         "typescript": "^5.6.2"
     }

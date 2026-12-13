@@ -1,5 +1,6 @@
 import { sendEmail } from 'src/utils/email-service';
 import { generateEmailHTML } from 'src/utils/generate-academic-summary-email-html';
+import { escapeHtml } from 'src/utils/escape-html';
 
 export interface SendEmailToProfessorParams {
     subject: any;
@@ -104,16 +105,16 @@ export const sendEmailToProfessorHelper = async (params: SendEmailToProfessorPar
                     <div class="email-wrapper">
                         <div class="email-wrapper-header">
                             <h1>Resumen Académico</h1>
-                            <p>${subject.name}</p>
+                            <p>${escapeHtml(subject.name)}</p>
                         </div>
                         <div class="email-wrapper-content">
                             <p class="spacing">
-                                A continuación se detalla el resumen académico de <strong>${studentsNames}</strong> para la materia <strong>${subject.name}</strong>.
+                                A continuación se detalla el resumen académico de <strong>${escapeHtml(studentsNames)}</strong> para la materia <strong>${escapeHtml(subject.name)}</strong>.
                             </p>
                             <div class="info-box">
-                                <p><strong>Institución:</strong> ${subject.institution}</p>
-                                <p><strong>Año académico:</strong> ${subject.academicYear}</p>
-                                <p><strong>Certificación final:</strong> ${subject.degree}</p>
+                                <p><strong>Institución:</strong> ${escapeHtml(subject.institution)}</p>
+                                <p><strong>Año académico:</strong> ${escapeHtml(subject.academicYear)}</p>
+                                <p><strong>Certificación final:</strong> ${escapeHtml(subject.degree)}</p>
                             </div>
                             ${generateEmailHTML({ subject, students })}
                         </div>

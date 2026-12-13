@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { escapeHtml } from 'src/utils/escape-html';
 
 export interface AcademicSummaryHTMLParams {
     subject: any;
@@ -110,9 +111,11 @@ h1 {
 // ==================== FUNCIONES AUXILIARES ====================
 
 // Función para obtener el logo en base64
+// assets/ está dentro del back porque Render no expone archivos fuera del Root Directory; el build lo copia a dist/assets,
+// así que desde src/utils y desde dist/src/utils queda a la misma distancia
 export function getLogoBase64(): string {
     try {
-        const logoPath = path.join(__dirname, '..', '..', '..', 'Ateneo-frontend-Angular', 'src', 'assets', 'images', 'Ateneo-logo.png');
+        const logoPath = path.join(__dirname, '..', '..', 'assets', 'Ateneo-logo.png');
         const logoBuffer = fs.readFileSync(logoPath);
         return 'data:image/png;base64,' + logoBuffer.toString('base64');
     } catch (error) {
@@ -159,8 +162,8 @@ function generateGradeRows(student: any): string {
             const nota = grade.value === null || grade.value === undefined ? 'No cargada' : grade.value;
             return `
 			<tr>
-				<td>${grade.name || ''}</td>
-				<td>${nota}</td>
+				<td>${escapeHtml(grade.name || '')}</td>
+				<td>${escapeHtml(nota)}</td>
 				<td>${formattedDate}</td>
 			</tr>
 		`;
@@ -175,8 +178,8 @@ function generateStudentBlock(student: any): string {
     return `
 		<div class="student-block">
 			<div class="student-info">
-				<p class="student-name">Estudiante: ${student.lastName}, ${student.firstName}</p>
-				<p class="student-detail">DNI: ${student.dni}</p>
+				<p class="student-name">Estudiante: ${escapeHtml(student.lastName)}, ${escapeHtml(student.firstName)}</p>
+				<p class="student-detail">DNI: ${escapeHtml(student.dni)}</p>
 				<p class="student-detail">Asistencia: ${attendancePercentage}%</p>
 			</div>
 			<table class="grades-table">
@@ -217,7 +220,7 @@ export function generateAcademicSummaryHTML(params: AcademicSummaryHTMLParams): 
 	<style>${CSS_STYLES}</style>
 </head>
 <body>
-	<h1>Reporte Académico de ${subject.name}</h1>
+	<h1>Reporte Académico de ${escapeHtml(subject.name)}</h1>
 	${generateStudentBlocks(students)}
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { RESET_CODE_VALIDITY_MINUTES } from 'src/utils/generate-reset-password-code';
+import { escapeHtml } from 'src/utils/escape-html';
 
 /**
  * Genera el contenido HTML para el email de reseteo de contraseña
@@ -77,7 +78,7 @@ export function generateResetPasswordEmailHtml(professorName: string, resetCode:
                 <!-- header/logo eliminado -->
                 <div class="content">
                     <h1>Solicitud de Reseteo de Contraseña</h1>
-                    <p>Hola <strong>${professorName}</strong>,</p>
+                    <p>Hola <strong>${escapeHtml(professorName)}</strong>,</p>
                     <p>Hemos recibido una solicitud para restablecer tu contraseña. Utiliza el siguiente código de verificación para continuar con el proceso:</p>
                     
                     <div class="code-container">

@@ -1,0 +1,40 @@
+# Blueprint de Render (https://render.com/docs/blueprint-spec): se crea desde New → Blueprint.
+# Las variables con sync: false se piden solo al crear el Blueprint; un secreto nuevo después se carga a mano en el panel.
+services:
+  - type: web
+    name: ateneo-api
+    runtime: node
+    # Sin plan explícito Render crea el servicio en 0.5c-512mb, que es pago
+    plan: free
+    # Render no tiene región en Sudamérica: Virginia es la más cercana a Argentina y su par en Neon es aws-us-east-1 (N. Virginia).
+    # La región no se puede cambiar después, ni en Render ni en Neon
+    region: virginia
+    branch: main
+    rootDir: Ateneo-backend-Express
+    # NODE_ENV=production también rige durante el build: sin --include=dev, npm ci omitiría TypeScript y tsc-alias.
+    # Se migra después de compilar para que un build roto no deje la base migrada
+    buildCommand: npm ci --include=dev && npm run build && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Alineada con engines.node de Ateneo-backend-Express/package.json
+      - key: NODE_VERSION
+        value: "24"
+      # Neon con Connection pooling (host con -pooler), terminada en &connect_timeout=15
+      - key: DATABASE_URL
+        sync: false
+      # Neon sin pooling: la usa prisma migrate deploy
+      - key: DIRECT_URL
+        sync: false
+      # Render genera un valor aleatorio de 256 bits en base64 (44 caracteres); index.ts exige 32 o más
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Origen exacto del front en Vercel: https, sin barra final
+      - key: URL_BASE
+        sync: false
+      # Cantidad de proxies delante de la app: la doc de Render no la documenta. Arranca en 1 y se confirma con la prueba del pk de
+      # RateLimit-Policy desde dos redes distintas (tarjeta #71); nunca "true"
+      - key: TRUST_PROXY
+        value: "1"

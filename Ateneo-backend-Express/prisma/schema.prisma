@@ -2,9 +2,11 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// DATABASE_URL: conexión de la app (en Neon, la pooled). DIRECT_URL: la que usa Prisma Migrate (en Neon, la directa)
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Professor {
@@ -34,12 +36,12 @@ model Student {
 }
 
 model Class {
-  id        String    @id
-  date      DateTime
-  description String?  @db.Text
-  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  subjectId String
-  absences  Absence[]
+  id          String    @id
+  date        DateTime
+  description String?   @db.Text
+  subject     Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subjectId   String
+  absences    Absence[]
 }
 
 model Absence {

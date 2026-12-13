@@ -78,12 +78,12 @@
 
 Antes de comenzar, asegúrate de tener instalado:
 
-| Programa            | Comando de verificación                            | Uso                        |
-|---------------------|----------------------------------------------------|----------------------------|
-| Visual Studio Code 🖥️ | `code --version`                                  | Editor de código           |
-| Node.js y npm 🟩     | `node -v` / `npm -v`                               | Entorno de ejecución JS    |
-| Git 🐙              | `git --version`                                    | Control de versiones       |
-| MySQL o PostgreSQL 🗄️| `mysql --version` / `psql --version`             | Base de datos              |
+| Programa              | Comando de verificación                       | Uso                     |
+| --------------------- | --------------------------------------------- | ----------------------- |
+| Visual Studio Code 🖥️ | `code --version`                              | Editor de código        |
+| Node.js y npm 🟩      | `node -v` / `npm -v`                          | Entorno de ejecución JS |
+| Git 🐙                | `git --version`                               | Control de versiones    |
+| Docker 🐳             | `docker --version` / `docker compose version` | PostgreSQL local        |
 
 ---
 
@@ -107,22 +107,21 @@ cd Ateneo-backend-Express
 npm install
 ```
 
+El backend pide **Node.js 24** (`engines` en `package.json`, la misma versión que usa Render). La instalación también descarga el Chrome que Puppeteer usa para los PDF dentro de `Ateneo-backend-Express/.cache/puppeteer` (ignorada por git).
+
 ### **Paso 3: Configurar variables de entorno**
 
 Crea un archivo `.env` en la raíz de `Ateneo-backend-Express` con las siguientes variables:
 
 ```env
-# Base de datos
-DB_USER=tu_usuario
-DB_PASSWORD=tu_contraseña
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=ateneo
-DATABASE_URL=mysql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+# Base de datos (PostgreSQL de docker-compose.yml, ver Paso 4)
+DATABASE_URL=postgresql://ateneo:ateneo@localhost:5433/ateneo
+DIRECT_URL=postgresql://ateneo:ateneo@localhost:5433/ateneo
 
 # Backend
 PORT=3000
 URL_BASE=http://localhost:4200
+NODE_ENV=
 
 # JWT
 JWT_SECRET_KEY=tu_clave_secreta_muy_segura
@@ -144,36 +143,32 @@ SMTP_SENDER_NAME=Sistema Ateneo
 - Para Gmail, usa una [Contraseña de Aplicación](https://myaccount.google.com/apppasswords), no tu contraseña normal
 - Si usas PostgreSQL, cambia el `DATABASE_URL` a: `postgresql://usuario:contraseña@localhost:5432/ateneo`
 
-### **Paso 4: Configurar el motor de base de datos**
+### **Paso 4: Levantar PostgreSQL con Docker**
 
-Asegúrate de que el archivo `prisma/schema.prisma` tenga el proveedor correcto:
-
-**Para MySQL:**
-```prisma
-datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
-}
-```
-
-**Para PostgreSQL:**
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-```
-
-### **Paso 5: Crear la base de datos y ejecutar migraciones**
+El backend usa PostgreSQL (en producción, Neon). Para desarrollo, `Ateneo-backend-Express/docker-compose.yml` levanta un PostgreSQL 18 con usuario, contraseña y base `ateneo` (credenciales solo locales), expuesto en el puerto **5433** para no chocar con un PostgreSQL instalado en la máquina:
 
 ```bash
-npx prisma migrate dev --name init
+docker compose up -d --wait
 ```
 
-Este comando:
-- Crea la base de datos si no existe
-- Aplica todas las migraciones
-- Genera el cliente de Prisma
+- `docker compose down` lo apaga y los datos quedan en el volumen. `docker compose down -v` borra también los datos.
+- Si preferís otro PostgreSQL, apuntá `DATABASE_URL` y `DIRECT_URL` a esa base. En local pueden ser la misma URL; en Neon, `DATABASE_URL` es la URL pooled (la que usa la app) y `DIRECT_URL` la directa (la que usa Prisma Migrate).
+
+### **Paso 5: Aplicar las migraciones**
+
+Las migraciones están versionadas en `prisma/migrations/`. Para crear las tablas en una base vacía:
+
+```bash
+npx prisma migrate deploy
+```
+
+Si cambiás `prisma/schema.prisma`, generá una migración nueva y commiteala junto con el schema:
+
+```bash
+npm run prisma:migrate -- --name <descripcion-del-cambio>
+```
+
+`prisma migrate dev` (el script `prisma:migrate`) es solo para desarrollo: nunca se corre contra la base de producción. En Render, `prisma migrate deploy` corre en cada deploy desde el build command de `render.yaml`.
 
 ### **Paso 6: (Opcional) Cargar datos de prueba**
 
@@ -181,17 +176,30 @@ Este comando:
 npm run seed
 ```
 
+`npm run seed:reset` borra la base, vuelve a aplicar las migraciones versionadas y después carga los mismos datos.
+
 El seed crea el profesor de prueba `profesor.demo@example.com` con la contraseña definida en `SEED_PROFESSOR_PASSWORD`. Si esa variable falta, está vacía o tiene menos de 8 caracteres, el seed corta con un error sin tocar la base.
 
 Las cuentas sembradas usan mails `@example.com`, que no reciben correo: para probar la recuperación de contraseña hay que registrar un profesor con un mail propio.
 
 ### **Paso 7: Iniciar el servidor backend**
 
+En desarrollo (TypeScript directo con `ts-node`):
+
 ```bash
+npm run dev
+```
+
+Como en producción (compila a `dist/` y arranca con Node):
+
+```bash
+npm run build
 npm start
 ```
 
-El backend estará corriendo en `http://localhost:3000` (o el puerto que configuraste).
+`npm run build` genera el cliente de Prisma, compila con `tsc`, reescribe los imports `src/...` a rutas relativas con `tsc-alias` y copia `assets/` a `dist/`. Con `NODE_ENV=production`, el servidor no arranca si falta `URL_BASE`.
+
+El backend estará corriendo en `http://localhost:3000` (o el puerto que configuraste). `GET /health` responde `{ "status": "ok" }` sin token.
 
 ---
 

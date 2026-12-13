@@ -2,6 +2,9 @@ import { IDS, expectErrorResponse, loadApp, professorA, sendRequest, tokenFor } 
 
 // Solo la parte de Puppeteer y Nodemailer que usa la generación del resumen académico
 interface PdfPage {
+    setJavaScriptEnabled(enabled: boolean): Promise<void>;
+    setRequestInterception(enabled: boolean): Promise<void>;
+    on(event: 'request', handler: () => void): void;
     setContent(html: string): Promise<void>;
     pdf(): Promise<Uint8Array>;
 }
@@ -24,7 +27,13 @@ jest.mock('nodemailer', () => ({ __esModule: true, default: { createTransport: m
 const PDF_BYTES = Uint8Array.from(Buffer.from('%PDF'));
 
 const fakeBrowser: PdfBrowser = {
-    newPage: async () => ({ setContent: async () => undefined, pdf: async () => PDF_BYTES }),
+    newPage: async () => ({
+        setJavaScriptEnabled: async () => undefined,
+        setRequestInterception: async () => undefined,
+        on: () => undefined,
+        setContent: async () => undefined,
+        pdf: async () => PDF_BYTES
+    }),
     close: async () => undefined
 };
 

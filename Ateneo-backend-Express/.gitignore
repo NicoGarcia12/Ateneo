@@ -2,6 +2,9 @@
 node_modules/
 dist/
 
+# Chrome que descarga Puppeteer (ver .puppeteerrc.cjs)
+.cache/
+
 # Variables de entorno (no subir nunca)
 .env
 .env.local
