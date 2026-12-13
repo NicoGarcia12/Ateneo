@@ -4,6 +4,9 @@ tmp/
 out-tsc/
 bazel-out/
 
+# Lo genera scripts/generate-prod-environment.mjs desde API_BASE_URL en cada build de producción
+/src/environments/environment.prod.ts
+
 # Dependencias de Node.js
 node_modules/
 npm-debug.log

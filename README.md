@@ -221,14 +221,15 @@ npm install
 
 ### **Paso 9: Configurar la URL del backend**
 
-Si tu backend NO está en `http://localhost:3001`, edita el archivo `src/environments/environment.ts`:
+En desarrollo (`npm start`), `src/environments/environment.ts` apunta a `http://localhost:3001`. Si tu backend usa otro puerto, cambiá `apiBaseUrl` en ese archivo.
 
-```typescript
-export const environment = {
-  production: false,
-  apiBaseUrl: 'http://localhost:3001'  // Cambia esto si es necesario
-};
-```
+En producción, `npm run build` exige la variable `API_BASE_URL` con una URL `https://` (por ejemplo `API_BASE_URL=https://<tu-api>.onrender.com npm run build`) y genera `src/environments/environment.prod.ts`, que no se versiona. Sin la variable, el build falla.
+
+En Vercel: Root Directory `Ateneo-frontend-Angular` y la variable `API_BASE_URL` cargada en Production y Preview.
+
+Las Previews de Vercel compilan, pero llaman a la API de producción y CORS las bloquea porque `URL_BASE` admite un solo origen. Además vienen protegidas con Vercel Authentication.
+
+`ng build` o `ng serve -c production` sin pasar por `npm run build` fallan porque falta `environment.prod.ts`. El front fija Node `24.x` en `engines`: con Node 22 npm muestra un aviso `EBADENGINE` que no impide instalar ni compilar.
 
 ### **Paso 10: Iniciar la aplicación Angular**
 
