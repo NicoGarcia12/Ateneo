@@ -38,3 +38,15 @@ services:
       # RateLimit-Policy desde dos redes distintas (tarjeta #71); nunca "true"
       - key: TRUST_PROXY
         value: "1"
+      # Envío de mails por la API HTTP de Brevo. Si el Blueprint ya existe, Render ignora las sync: false nuevas: hay que cargarlas a
+      # mano en Environment del servicio
+      - key: BREVO_API_KEY
+        sync: false
+      # Remitente verificado en Brevo
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      # Casilla real que recibe las respuestas: sin dominio propio, Brevo reescribe el remitente
+      - key: MAIL_REPLY_TO
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: "Ateneo"

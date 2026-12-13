@@ -11,11 +11,6 @@ export interface SendAcademicSummaryEmailParams {
 export const SendAcademicSummaryEmailController = async (params: SendAcademicSummaryEmailParams) => {
     const { subjectId, studentIds, professor } = params;
 
-    // Validar variables de entorno
-    if (!process.env['SMTP_USER'] || !process.env['SMTP_PASS']) {
-        throw new Error('Las variables de entorno SMTP_USER y SMTP_PASS deben estar configuradas');
-    }
-
     // Generar datos del resumen académico
     const { subject, students } = await GenerateAcademicSummaryController({ subjectId, studentIds });
 

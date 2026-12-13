@@ -119,29 +119,34 @@ DATABASE_URL=postgresql://ateneo:ateneo@localhost:5433/ateneo
 DIRECT_URL=postgresql://ateneo:ateneo@localhost:5433/ateneo
 
 # Backend
-PORT=3000
+PORT=3001
 URL_BASE=http://localhost:4200
 NODE_ENV=
+# Cantidad de proxies delante de la app (entero >= 1, nunca "true"); vacía en local, donde no hay proxy
+TRUST_PROXY=
 
-# JWT
-JWT_SECRET_KEY=tu_clave_secreta_muy_segura
+# JWT: 32 caracteres o más (el servidor no arranca con menos). Generala con:
+# node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_SECRET_KEY=clave_aleatoria_de_32_caracteres_o_mas
 
 # Seed (solo si vas a cargar datos de prueba): completá con una contraseña propia de al menos 8 caracteres
 SEED_PROFESSOR_PASSWORD=
 
-# SMTP (opcional - solo si usarás envío de emails)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=tu_correo@gmail.com
-SMTP_PASS=tu_contraseña_de_aplicacion
-SMTP_SENDER_NAME=Sistema Ateneo
+# Emails con Brevo (obligatorio para el reseteo de contraseña y el envío de resúmenes académicos)
+BREVO_API_KEY=tu_api_key_de_brevo
+MAIL_FROM_EMAIL=tu_remitente_verificado@gmail.com
+MAIL_FROM_NAME=Ateneo
+MAIL_REPLY_TO=tu_correo@gmail.com
 ```
 
 **Notas importantes:**
 - Reemplaza los valores de ejemplo por tus propios datos
-- Para Gmail, usa una [Contraseña de Aplicación](https://myaccount.google.com/apppasswords), no tu contraseña normal
-- Si usas PostgreSQL, cambia el `DATABASE_URL` a: `postgresql://usuario:contraseña@localhost:5432/ateneo`
+- Los emails salen por la API HTTP de Brevo (no por SMTP, que Render gratis bloquea). `MAIL_FROM_NAME` es opcional (por defecto `Ateneo`) y `MAIL_REPLY_TO` también (por defecto `MAIL_FROM_EMAIL`)
+- Sin `BREVO_API_KEY` y `MAIL_FROM_EMAIL` no funcionan el reseteo de contraseña ni el envío de resúmenes académicos
+- En Brevo: verificá el remitente en **Settings → Senders, Domains, IPs → Senders**; si la cuenta nunca mandó mails transaccionales, pedí la activación por ticket a soporte; creá la API key en **Settings → SMTP & API**
+- Usá una API key **Restricted**, con permiso solo para enviar mails transaccionales, y una key por integración (local, Render): si una se filtra, borrás solo esa
+- La lista de IPs autorizadas (**Settings → Security → Authorized IPs**) vale para toda la cuenta, no por key: autorizá los rangos de salida de Render (**Connect → Outbound**) o desactivá el bloqueo para la API
+- Sin dominio propio, Brevo reemplaza la dirección del remitente por una `@brevosend.com`; por eso las respuestas van a `MAIL_REPLY_TO`
 
 ### **Paso 4: Levantar PostgreSQL con Docker**
 
@@ -199,7 +204,7 @@ npm start
 
 `npm run build` genera el cliente de Prisma, compila con `tsc`, reescribe los imports `src/...` a rutas relativas con `tsc-alias` y copia `assets/` a `dist/`. Con `NODE_ENV=production`, el servidor no arranca si falta `URL_BASE`.
 
-El backend estará corriendo en `http://localhost:3000` (o el puerto que configuraste). `GET /health` responde `{ "status": "ok" }` sin token.
+El backend estará corriendo en `http://localhost:3001` (o el puerto que configuraste). `GET /health` responde `{ "status": "ok" }` sin token.
 
 ---
 
@@ -216,12 +221,12 @@ npm install
 
 ### **Paso 9: Configurar la URL del backend**
 
-Si tu backend NO está en `http://localhost:3000`, edita el archivo `src/environments/environment.ts`:
+Si tu backend NO está en `http://localhost:3001`, edita el archivo `src/environments/environment.ts`:
 
 ```typescript
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:3000'  // Cambia esto si es necesario
+  apiBaseUrl: 'http://localhost:3001'  // Cambia esto si es necesario
 };
 ```
 
