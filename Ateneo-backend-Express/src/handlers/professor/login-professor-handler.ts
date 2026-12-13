@@ -20,9 +20,15 @@ export const LoginProfessorHandler = async (req: Request, res: Response): Promis
         }
 
         const token = jwt.sign(
-            { id: professor?.id, firstName: professor?.firstName, lastName: professor?.lastName, email: professor?.email },
+            {
+                id: professor?.id,
+                firstName: professor?.firstName,
+                lastName: professor?.lastName,
+                email: professor?.email,
+                role: professor?.role
+            },
             secretKey,
-            { expiresIn: '90d' }
+            { expiresIn: '7d' }
         );
 
         return res.status(200).json({ data: token });

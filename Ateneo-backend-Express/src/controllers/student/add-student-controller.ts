@@ -10,7 +10,7 @@ interface AddStudentParams {
     dni: string | number;
     email?: string;
     phone?: string;
-    subjectId?: string;
+    subjectId: string;
 }
 
 export const AddStudentController = async (params: AddStudentParams): Promise<Student> => {
@@ -25,9 +25,7 @@ export const AddStudentController = async (params: AddStudentParams): Promise<St
 
     const student = await AddStudentHelper(params);
 
-    if (params.subjectId) {
-        await AddStudentToSubjectController({ studentId: student.id, subjectId: params.subjectId });
-    }
+    await AddStudentToSubjectController({ studentId: student.id, subjectId: params.subjectId });
 
     return student;
 };

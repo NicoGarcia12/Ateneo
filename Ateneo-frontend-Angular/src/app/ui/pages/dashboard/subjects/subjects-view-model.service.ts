@@ -10,8 +10,6 @@ import { IResponse } from '../../../../domain/use-cases/use-case.interface';
     providedIn: 'root'
 })
 export class SubjectsViewModelService {
-    private professorId: string | undefined;
-
     constructor(
         private getAllSubjectsUseCase: GetAllSubjectsUseCase,
         private addSubjectUseCase: AddSubjectUseCase,
@@ -20,17 +18,13 @@ export class SubjectsViewModelService {
 
     public getAllSubjects(): Observable<Array<Subject>> {
         const professor = this.tokenService.getUserFromToken();
-        this.professorId = professor?.id;
 
         return this.getAllSubjectsUseCase.execute({
-            idProfessor: this.professorId!
+            idProfessor: professor?.id!
         });
     }
 
     public addSubject(subject: Subject): Observable<IResponse> {
-        return this.addSubjectUseCase.execute({
-            subject,
-            idProfessor: this.professorId!
-        });
+        return this.addSubjectUseCase.execute({ subject });
     }
 }

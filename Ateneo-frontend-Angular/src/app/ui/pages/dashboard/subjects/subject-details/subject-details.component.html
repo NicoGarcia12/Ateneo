@@ -148,8 +148,7 @@
                     <p class="student-data-title">Datos del estudiante</p>
                     <div>Nombre: {{ foundStudent.firstName }}</div>
                     <div>Apellido: {{ foundStudent.lastName }}</div>
-                    <div>Email: {{ foundStudent.email ? foundStudent.email : 'No tiene' }}</div>
-                    <div>Teléfono: {{ foundStudent.phone ? foundStudent.phone : 'No tiene' }}</div>
+                    <div>DNI: {{ foundStudent.dni }}</div>
                     <div *ngIf="foundStudent && isStudentInSubject(foundStudent)" class="already-in-subject-chip">
                         El alumno ya está en la materia
                     </div>

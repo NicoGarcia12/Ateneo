@@ -3,7 +3,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { AppComponent } from './app.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterOutlet } from '@angular/router';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { AppRoutingModule } from './app-routing.module';
 import { LandingModule } from './ui/pages/landing/landing.module';
 import { ErrorModule } from './ui/pages/error/error.module';
@@ -15,6 +15,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { ModalDialogModule } from './ui/components/modal-dialog/modal-dialog.module';
 import { ForgotPasswordModule } from './ui/pages/forgot-password/forgot-password.module';
 import { ResetPasswordModule } from './ui/pages/reset-password/reset-password.module';
+import { AuthInterceptor } from './ui/shared/auth.interceptor';
 
 @NgModule({
     declarations: [AppComponent],
@@ -35,7 +36,7 @@ import { ResetPasswordModule } from './ui/pages/reset-password/reset-password.mo
         ModalDialogModule,
         CommonModule
     ],
-    providers: [],
+    providers: [{ provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }],
     bootstrap: [AppComponent]
 })
 export class AppModule {}

@@ -15,7 +15,9 @@ model Professor {
   password                   String
   resetPasswordCode          String?
   resetPasswordCodeCreatedAt DateTime?
+  passwordChangedAt          DateTime?
   emailActivated             Boolean
+  role                       Role      @default(PROFESSOR)
   subjects                   Subject[]
 }
 
@@ -91,6 +93,11 @@ model StudentGrade {
   gradeId   String
   student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   studentId String
+}
+
+enum Role {
+  PROFESSOR
+  ADMIN
 }
 
 enum GradeType {

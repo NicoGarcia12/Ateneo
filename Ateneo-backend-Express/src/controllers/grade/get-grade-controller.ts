@@ -1,11 +1,11 @@
-import { ValidationError } from 'src/utils/custom-errors';
+import { NotFoundError } from 'src/utils/custom-errors';
 import { GetGradeWithRelationsHelper } from 'src/helpers/grade/get-grade-with-relations-helper';
 import { convertBigIntToString } from '../../utils/convert-bigint-to-string';
 
 export const GetGradeController = async (id: string) => {
     const grade = await GetGradeWithRelationsHelper(id);
 
-    if (!grade) throw new ValidationError('La nota no existe');
+    if (!grade) throw new NotFoundError('La nota no existe');
 
     let baseGrades: Array<{ id: string; name: string; weight: number; type: string }> = [];
     if (grade.derivedGradeRel && Array.isArray(grade.derivedGradeRel) && grade.derivedGradeRel.length > 0) {

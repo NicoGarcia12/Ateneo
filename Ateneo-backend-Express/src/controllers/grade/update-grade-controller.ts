@@ -36,7 +36,10 @@ export const UpdateGradeController = async (params: UpdateGradeParams) => {
             throw new ValidationError('Los porcentajes de las notas base deben sumar 100');
         }
         for (const bg of baseGrades) {
-            await GetGradeController(bg.gradeId);
+            const baseGrade = await GetGradeController(bg.gradeId);
+            if (baseGrade.subjectId !== grade.subjectId) {
+                throw new ValidationError('Todas las notas base deben pertenecer a la misma materia');
+            }
         }
         const willCycle = await detectGradeCycle(id, baseGrades);
         if (willCycle) {

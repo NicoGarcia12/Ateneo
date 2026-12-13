@@ -13,3 +13,5 @@ export interface Student {
     studentGrades: StudentGrade[];
     subjects: Subject[];
 }
+
+export type StudentDniLookup = Pick<Student, 'id' | 'firstName' | 'lastName' | 'dni'>;

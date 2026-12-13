@@ -5,25 +5,21 @@ import { Injectable } from '@angular/core';
 import { Subject } from '../../entities/subject';
 import { buildApiUrl } from '../../../utils/api';
 
-export interface IAddSubjectParams {}
+export interface IAddSubjectParams {
+    subject: Subject;
+}
 
 @Injectable({
     providedIn: 'root'
 })
 export class AddSubjectUseCase implements useCase<IResponse, IAddSubjectParams> {
-    private readonly BASE_URL = buildApiUrl('subjects');
-    private url!: string;
+    private readonly url = `${buildApiUrl('subjects')}/add/`;
 
     constructor(private httpClient: HttpClient) {}
 
     execute(params: IAddSubjectParams): Observable<IResponse> {
-        const { subject, idProfessor } = params as any;
-        this.url = `${this.BASE_URL}/add/`;
-        if (idProfessor) {
-            this.url += `?professorId=${encodeURIComponent(idProfessor)}`;
-        }
         return this.httpClient.post<IResponse>(this.url, {
-            ...subject
+            ...params.subject
         });
     }
 }

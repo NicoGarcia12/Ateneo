@@ -13,6 +13,7 @@ export const ResetPasswordHelper = async (params: ResetPasswordHelperParams): Pr
         },
         data: {
             password: params.hashedPassword,
+            passwordChangedAt: new Date(),
             resetPasswordCode: null,
             resetPasswordCodeCreatedAt: null
         }

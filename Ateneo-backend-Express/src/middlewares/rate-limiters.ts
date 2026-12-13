@@ -14,6 +14,9 @@ const RESET_CODE_WINDOW_MINUTES = RESET_CODE_VALIDITY_MINUTES;
 const PASSWORD_RESET_REQUEST_MAX_REQUESTS = 5;
 const PASSWORD_RESET_REQUEST_WINDOW_MINUTES = 60;
 
+const STUDENT_LOOKUP_MAX_REQUESTS = 30;
+const STUDENT_LOOKUP_WINDOW_MINUTES = 15;
+
 interface LimiterParams {
     limit: number;
     windowMinutes: number;
@@ -56,4 +59,12 @@ export const passwordResetRequestLimiter = createLimiter({
     windowMinutes: PASSWORD_RESET_REQUEST_WINDOW_MINUTES,
     skipSuccessfulRequests: false,
     message: `Demasiadas solicitudes de reseteo de contraseña. Por favor, inténtalo de nuevo en ${PASSWORD_RESET_REQUEST_WINDOW_MINUTES} minutos`
+});
+
+// Frena la enumeración de alumnos por DNI: cuenta todas las búsquedas, encuentren o no
+export const studentLookupLimiter = createLimiter({
+    limit: STUDENT_LOOKUP_MAX_REQUESTS,
+    windowMinutes: STUDENT_LOOKUP_WINDOW_MINUTES,
+    skipSuccessfulRequests: false,
+    message: `Demasiadas búsquedas de alumnos por DNI. Por favor, inténtalo de nuevo en ${STUDENT_LOOKUP_WINDOW_MINUTES} minutos`
 });
