@@ -128,12 +128,14 @@ export interface LoadedApp {
     db: FakeDb;
 }
 
-// Módulos nuevos en cada test: los limitadores de #42 cuentan por IP en memoria y si no se reinician se pisan entre tests.
-// El import() tiene que ser dinámico: un import estático quedaría atado al registro de módulos anterior a resetModules.
+// Los limitadores de #42 cuentan por IP en memoria: se vacían sus stores en vez de reevaluar la app con jest.resetModules(),
+// que costaba ~300 ms de CPU por test y con la máquina cargada acercaba los tests al timeout de 5 s.
+// Los import() son dinámicos para tomar los módulos del registro vigente: el setup y algunas specs llaman a jest.resetModules().
 export const loadApp = async (): Promise<LoadedApp> => {
-    jest.resetModules();
     const { fakeDb } = await import('./fake-prisma');
+    const { resetRateLimitStores } = await import('./rate-limit-stores');
     seedDb(fakeDb);
+    await resetRateLimitStores();
     const { default: app } = await import('src/app');
     return { app, db: fakeDb };
 };
