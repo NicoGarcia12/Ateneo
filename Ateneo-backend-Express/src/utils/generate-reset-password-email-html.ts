@@ -1,3 +1,5 @@
+import { RESET_CODE_VALIDITY_MINUTES } from 'src/utils/generate-reset-password-code';
+
 /**
  * Genera el contenido HTML para el email de reseteo de contraseña
  */
@@ -85,7 +87,7 @@ export function generateResetPasswordEmailHtml(professorName: string, resetCode:
                     <p>Ingresa este código en la aplicación para proceder con el cambio de contraseña.</p>
                     
                     <div class="warning">
-                        <p><strong>⚠️ Importante:</strong> Este código es válido por <strong>15 minutos</strong> y solo puede ser utilizado una vez. Si no solicitaste este cambio, simplemente ignora este correo.</p>
+                        <p><strong>⚠️ Importante:</strong> Este código es válido por <strong>${RESET_CODE_VALIDITY_MINUTES} minutos</strong> y solo puede ser utilizado una vez. Si no solicitaste este cambio, simplemente ignora este correo.</p>
                     </div>
                     
                     <p>Saludos cordiales,<br>

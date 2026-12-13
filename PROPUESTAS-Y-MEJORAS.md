@@ -696,7 +696,7 @@ export class LoggerService {
 
 **Problema actual:**
 - Guards básicos
-- No hay rate limiting
+- Rate limiting solo por IP y en memoria, en login, edición de perfil y reseteo de contraseña; el resto de la API no tiene
 - No hay validación de roles detallada
 
 **Solución:**
