@@ -1,9 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Professor } from 'src/app/domain/entities/professor';
 import { TokenService } from '../../../shared/services/token.service';
 import { ProfileViewModelService } from './profile-view-model.service';
 import { NotifyService } from '../../../shared/services/notify.service';
+import { IUpdateProfessorParams } from '../../../../domain/use-cases/professor/update-professor-use-case';
 
 @Component({
     selector: 'app-profile',
@@ -24,7 +26,8 @@ export class ProfileComponent implements OnInit {
         private formBuilder: FormBuilder,
         private tokenService: TokenService,
         private profileViewModel: ProfileViewModelService,
-        private notifyService: NotifyService
+        private notifyService: NotifyService,
+        private router: Router
     ) {}
 
     ngOnInit(): void {
@@ -126,7 +129,7 @@ export class ProfileComponent implements OnInit {
             return;
         }
 
-        const updateParams: any = {
+        const updateParams: IUpdateProfessorParams = {
             professorId: professor.id,
             firstName: formValue.firstName,
             lastName: formValue.lastName,
@@ -140,6 +143,14 @@ export class ProfileComponent implements OnInit {
         this.isSaving = true;
         this.profileViewModel.updateProfessor(updateParams).subscribe({
             next: (response) => {
+                if (updateParams.resetPassword) {
+                    this.isSaving = false;
+                    this.tokenService.removeToken();
+                    this.router.navigate(['/login']);
+                    this.notifyService.notify('Contraseña actualizada. Iniciá sesión con la nueva contraseña', 'success-notify', 'Cerrar');
+                    return;
+                }
+
                 this.notifyService.notify(response.message || 'Profesor actualizado correctamente', 'success-notify');
                 this.isEditing = false;
                 this.showNewPassword = false;

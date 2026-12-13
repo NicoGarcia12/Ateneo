@@ -6,10 +6,10 @@ import { ValidationError } from 'src/utils/custom-errors';
 export const AddStudentHandler = async (req: Request, res: Response): Promise<Response> => {
     try {
         const { firstName, lastName, dni, email, phone } = req.body;
-        if (!firstName || !lastName || !dni) {
+        const subjectId = typeof req.query['subjectId'] === 'string' ? req.query['subjectId'] : undefined;
+        if (!firstName || !lastName || !dni || !subjectId) {
             throw new ValidationError('Faltan campos obligatorios');
         }
-        const subjectId = typeof req.query['subjectId'] === 'string' ? req.query['subjectId'] : undefined;
         const student = await AddStudentController({ firstName, lastName, dni, email, phone, subjectId });
         const studentForResponse = {
             ...student,

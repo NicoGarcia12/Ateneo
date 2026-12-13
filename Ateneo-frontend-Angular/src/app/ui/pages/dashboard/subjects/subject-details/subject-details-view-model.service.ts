@@ -3,7 +3,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { GetStudentsBySubjectUseCase } from '../../../../../domain/use-cases/student/get-students-by-subject-use-case';
 import { GetClassesBySubjectUseCase } from '../../../../../domain/use-cases/class/get-classes-by-subject-use-case';
 import { Class as ClassEntity } from '../../../../../domain/entities/class';
-import { Student } from '../../../../../domain/entities/student';
+import { Student, StudentDniLookup } from '../../../../../domain/entities/student';
 import { AddStudentUseCase, IAddStudentParams } from '../../../../../domain/use-cases/student/add-student-use-case';
 import { AddClassUseCase, IAddClassParams } from '../../../../../domain/use-cases/class/add-class-use-case';
 import { IResponse } from '../../../../../domain/use-cases/use-case.interface';
@@ -85,7 +85,7 @@ export class SubjectDetailsViewModelService {
         return this.addStudentToSubjectUseCase.execute(params);
     }
 
-    public getStudentByDni(dni: string): Observable<Student> {
+    public getStudentByDni(dni: string): Observable<StudentDniLookup> {
         return this.getStudentByDniUseCase.execute({ dni });
     }
 

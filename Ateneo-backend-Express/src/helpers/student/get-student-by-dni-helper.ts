@@ -10,9 +10,7 @@ export const GetStudentByDniHelper = async (dni: string | number) => {
                 id: true,
                 firstName: true,
                 lastName: true,
-                email: true,
-                dni: true,
-                phone: true
+                dni: true
             }
         });
 

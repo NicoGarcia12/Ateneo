@@ -25,6 +25,15 @@ export class UnauthorizedError extends Error {
     }
 }
 
+export class ForbiddenError extends Error {
+    public readonly statusCode = 403;
+
+    constructor(message: string) {
+        super(message);
+        this.name = 'ForbiddenError';
+    }
+}
+
 export class ValidationError extends Error {
     public readonly statusCode = 400;
 

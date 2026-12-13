@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { SubjectDetailsViewModelService } from './subject-details-view-model.service';
-import { Student } from '../../../../../domain/entities/student';
+import { Student, StudentDniLookup } from '../../../../../domain/entities/student';
 import { OpenDialogService } from '../../../../shared/services/open-dialog.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DashboardTitleService } from '../../dashboard-title.service';
@@ -31,7 +31,7 @@ export class SubjectDetailsComponent implements OnInit, OnDestroy {
     public dniInput: string = '';
     public isSearchingStudent: boolean = false;
     public searchedDni: string = '';
-    public foundStudent: Student | null = null;
+    public foundStudent: StudentDniLookup | null = null;
     private refreshInterval: any = null;
     private readonly REFRESH_INTERVAL_MS = 60000;
     public specialDates: Date[] = [];
@@ -164,7 +164,7 @@ export class SubjectDetailsComponent implements OnInit, OnDestroy {
         this.router.navigate(['/dashboard/subjects']);
     }
 
-    public isStudentInSubject(student: Student): boolean {
+    public isStudentInSubject(student: Pick<Student, 'dni'>): boolean {
         return this.studentsList.some((s) => s.dni === student.dni);
     }
 

@@ -1,3 +1,4 @@
+import { Role } from '@prisma/client';
 import { prisma } from 'src/config/prisma';
 
 export type PartialProfessor = {
@@ -7,6 +8,7 @@ export type PartialProfessor = {
     firstName: string;
     lastName: string;
     emailActivated: boolean;
+    role: Role;
 } | null;
 
 export const LoginProfessorHelper = async (email: string): Promise<PartialProfessor> => {
@@ -19,7 +21,8 @@ export const LoginProfessorHelper = async (email: string): Promise<PartialProfes
                 password: true,
                 firstName: true,
                 lastName: true,
-                emailActivated: true
+                emailActivated: true,
+                role: true
             }
         });
 

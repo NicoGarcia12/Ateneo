@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import { UpdateProfessorHelper } from 'src/helpers/professor/update-professor-helper';
-import { GetProfessorHelper } from 'src/helpers/professor/get-professor-helper';
+import { GetProfessorPasswordHashHelper } from 'src/helpers/professor/get-professor-password-hash-helper';
 import { ValidationError, NotFoundError } from 'src/utils/custom-errors';
 
 export interface UpdateProfessorControllerParams {
@@ -13,15 +13,15 @@ export interface UpdateProfessorControllerParams {
 export const UpdateProfessorController = async (params: UpdateProfessorControllerParams) => {
     const { professorId, firstName, lastName, password, resetPassword } = params;
 
-    const existingProfessor = await GetProfessorHelper(professorId);
-    if (!existingProfessor) {
+    const passwordHash = await GetProfessorPasswordHashHelper(professorId);
+    if (passwordHash === null) {
         throw new NotFoundError('No existe un profesor con ese id');
     }
 
     if (!password) {
         throw new ValidationError('Debes ingresar tu contraseña actual para actualizar el perfil');
     }
-    const passwordMatch = await bcrypt.compare(password, existingProfessor.password);
+    const passwordMatch = await bcrypt.compare(password, passwordHash);
     if (!passwordMatch) {
         throw new ValidationError('La contraseña actual es incorrecta');
     }
