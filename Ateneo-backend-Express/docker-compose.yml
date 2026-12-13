@@ -1,0 +1,24 @@
+# PostgreSQL para desarrollo local. Las credenciales son solo locales: no son secretos ni se usan en producción (Neon).
+# La versión mayor es la misma que Neon usa por defecto en proyectos nuevos (18).
+# Sale por el puerto 5433 para no chocar con un PostgreSQL instalado en la máquina, que suele ocupar el 5432, y solo en
+# 127.0.0.1 para que no quede expuesto a la red local.
+services:
+    postgres:
+        image: postgres:18.7-alpine
+        environment:
+            POSTGRES_USER: ateneo
+            POSTGRES_PASSWORD: ateneo
+            POSTGRES_DB: ateneo
+        ports:
+            - '127.0.0.1:5433:5432'
+        volumes:
+            # Desde la imagen 18, los datos van en /var/lib/postgresql (ya no en /var/lib/postgresql/data)
+            - postgres-data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U ateneo -d ateneo']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    postgres-data:

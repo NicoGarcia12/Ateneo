@@ -3,6 +3,8 @@
  * Este HTML está optimizado para visualización en clientes de correo electrónico.
  */
 
+import { escapeHtml } from 'src/utils/escape-html';
+
 export interface AcademicSummaryEmailHTMLParams {
     subject: any;
     students: any[];
@@ -51,8 +53,8 @@ function generateGradeRows(student: any): string {
             const bgColor = index % 2 === 0 ? '#ffffff' : '#f9f9f9';
             return `
             <tr style="background-color:${bgColor};">
-                <td style="padding:10px;border:1px solid #53777a;text-align:left;">${grade.name || ''}</td>
-                <td style="padding:10px;border:1px solid #53777a;text-align:center;font-weight:bold;">${nota}</td>
+                <td style="padding:10px;border:1px solid #53777a;text-align:left;">${escapeHtml(grade.name || '')}</td>
+                <td style="padding:10px;border:1px solid #53777a;text-align:center;font-weight:bold;">${escapeHtml(nota)}</td>
                 <td style="padding:10px;border:1px solid #53777a;text-align:center;">${formattedDate}</td>
             </tr>
         `;
@@ -68,10 +70,10 @@ function generateStudentBlock(student: any): string {
     <div style="margin-bottom:30px;padding:20px;background-color:#f5f5f5;border-radius:8px;border-left:4px solid #53777a;">
             <div style="text-align:center;margin-bottom:15px;">
                 <h3 style="margin:0 0 10px 0;color:#333;font-size:16px;">
-                    ${student.lastName}, ${student.firstName}
+                    ${escapeHtml(student.lastName)}, ${escapeHtml(student.firstName)}
                 </h3>
                 <p style="margin:5px 0;color:#666;font-size:14px;">
-                    <strong>DNI:</strong> ${student.dni}
+                    <strong>DNI:</strong> ${escapeHtml(student.dni)}
                 </p>
                 <p style="margin:5px 0;color:#666;font-size:14px;">
                     <strong>Asistencia:</strong> ${attendancePercentage}%
@@ -107,7 +109,7 @@ export function generateEmailHTML(params: AcademicSummaryEmailHTMLParams): strin
         <div style="max-width:800px;margin:0 auto;padding:20px;font-family:Arial,sans-serif;">
             <div style="background-color:#355456;color:white;padding:20px;border-radius:8px 8px 0 0;text-align:center;">
                 <h1 style="margin:0;font-size:24px;">Reporte Académico</h1>
-                <h2 style="margin:10px 0 0 0;font-size:18px;font-weight:normal;">${subject.name}</h2>
+                <h2 style="margin:10px 0 0 0;font-size:18px;font-weight:normal;">${escapeHtml(subject.name)}</h2>
             </div>
             <div style="background-color:white;padding:20px;border:1px solid #355456;border-top:none;">
                 ${generateStudentBlocks(students)}

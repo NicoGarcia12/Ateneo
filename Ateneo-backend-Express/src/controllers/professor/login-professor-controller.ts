@@ -2,6 +2,7 @@ import { Professor } from '@prisma/client';
 import { LoginProfessorHelper, PartialProfessor } from 'src/helpers/professor/login-professor-helper';
 import bcrypt from 'bcrypt';
 import { UnauthorizedError, InternalError } from 'src/utils/custom-errors';
+import { normalizeEmail } from 'src/utils/normalize-email';
 
 export interface LoginProfessorControllerParams {
     email: string;
@@ -10,7 +11,7 @@ export interface LoginProfessorControllerParams {
 
 export const LoginProfessorController = async (params: LoginProfessorControllerParams): Promise<PartialProfessor> => {
     const { email, password } = params;
-    const professor: PartialProfessor | null = await LoginProfessorHelper(email);
+    const professor: PartialProfessor | null = await LoginProfessorHelper(normalizeEmail(email));
 
     const passwordMatch = professor ? await bcrypt.compare(password, professor.password) : false;
 

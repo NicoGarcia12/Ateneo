@@ -1,5 +1,6 @@
 import { sendEmail } from 'src/utils/email-service';
 import { generateEmailHTML } from 'src/utils/generate-academic-summary-email-html';
+import { escapeHtml } from 'src/utils/escape-html';
 
 export interface SendEmailToStudentsParams {
     subject: any;
@@ -109,23 +110,23 @@ export const sendEmailToStudentsHelper = async (params: SendEmailToStudentsParam
                         <div class="email-wrapper">
                             <div class="email-wrapper-header">
                                 <h1>Tu Resumen Académico</h1>
-                                <p>${subject.name}</p>
+                                <p>${escapeHtml(subject.name)}</p>
                             </div>
                             <div class="email-wrapper-content">
-                                <p>Estimado/a <strong>${studentName}</strong>,</p>
+                                <p>Estimado/a <strong>${escapeHtml(studentName)}</strong>,</p>
                                 <p class="spacing">
-                                    A continuación se detalla su resumen académico para la materia <strong>${subject.name}</strong>.
+                                    A continuación se detalla su resumen académico para la materia <strong>${escapeHtml(subject.name)}</strong>.
                                 </p>
                                 <div class="info-box">
-                                    <p><strong>Profesor:</strong> ${subject.professor.firstName} ${subject.professor.lastName}</p>
-                                    <p><strong>Institución:</strong> ${subject.institution}</p>
-                                    <p><strong>Año académico:</strong> ${subject.academicYear}</p>
+                                    <p><strong>Profesor:</strong> ${escapeHtml(subject.professor.firstName)} ${escapeHtml(subject.professor.lastName)}</p>
+                                    <p><strong>Institución:</strong> ${escapeHtml(subject.institution)}</p>
+                                    <p><strong>Año académico:</strong> ${escapeHtml(subject.academicYear)}</p>
                                 </div>
                                 ${generateEmailHTML({ subject, students: [student] })}
                                 <div>
                                     Saludos cordiales,<br>
-                                    Prof. ${subject.professor.firstName} ${subject.professor.lastName}<br>
-                                    ${subject.name}
+                                    Prof. ${escapeHtml(subject.professor.firstName)} ${escapeHtml(subject.professor.lastName)}<br>
+                                    ${escapeHtml(subject.name)}
                                 </div>
                             </div>
                         </div>

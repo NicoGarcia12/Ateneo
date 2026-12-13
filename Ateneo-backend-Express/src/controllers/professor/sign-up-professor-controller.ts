@@ -2,6 +2,7 @@ import { SignUpProfessorHelper } from 'src/helpers/professor/sign-up-professor-h
 import bcrypt from 'bcrypt';
 import { InternalError, ConflictError } from 'src/utils/custom-errors';
 import { GetProfessorByEmailController } from 'src/controllers/professor/get-professor-by-email-controller';
+import { normalizeEmail } from 'src/utils/normalize-email';
 
 export interface SignUpProfessorControllerParams {
     email: string;
@@ -11,7 +12,7 @@ export interface SignUpProfessorControllerParams {
 }
 
 export const SignUpProfessorController = async (params: SignUpProfessorControllerParams) => {
-    const { email } = params;
+    const email = normalizeEmail(params.email);
     const password = await bcrypt.hash(params.password, 10);
 
     try {

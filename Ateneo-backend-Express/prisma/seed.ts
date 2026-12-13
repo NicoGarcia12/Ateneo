@@ -3,8 +3,6 @@ import { PrismaClient, GradeType } from '@prisma/client';
 import { execSync } from 'child_process';
 import bcrypt from 'bcrypt';
 import dotenv from 'dotenv';
-import fs from 'fs';
-import path from 'path';
 
 dotenv.config();
 
@@ -12,17 +10,8 @@ const prisma = new PrismaClient();
 
 async function resetDatabase() {
     try {
-        // Borrar la carpeta de migraciones si existe
-        const migrationsDir = path.join(__dirname, 'migrations');
-        if (fs.existsSync(migrationsDir)) {
-            fs.rmSync(migrationsDir, { recursive: true, force: true });
-        }
-        // Resetear la base de datos (esto borra tablas, pero no siempre borra migraciones locales)
-        execSync('npx prisma migrate reset --force', { stdio: 'inherit' });
-        // Crear la migración inicial
-        execSync('npx prisma migrate dev --name init --create-only', { stdio: 'inherit' });
-        // Aplicar migraciones
-        execSync('npx prisma migrate deploy', { stdio: 'inherit' });
+        // Borra la base y vuelve a aplicar las migraciones versionadas de prisma/migrations (no las regenera)
+        execSync('npx prisma migrate reset --force --skip-seed', { stdio: 'inherit' });
     } catch (error) {
         console.error('Error al resetear la base de datos:', error);
         process.exit(1);

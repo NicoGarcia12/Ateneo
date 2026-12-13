@@ -1,5 +1,6 @@
 // Prisma en memoria para los tests: interpreta where/select/include como Prisma para que la implementación
 // pueda consultar la base de la forma que quiera sin que el test dependa de qué helper usa.
+// Imita a PostgreSQL (Neon): los strings se comparan distinguiendo mayúsculas.
 
 export type ModelName = 'professor' | 'subject' | 'student' | 'class' | 'absence' | 'grade' | 'studentGrade' | 'gradeRelationship';
 
@@ -84,24 +85,25 @@ const isPlainObject = (value: unknown): value is Args =>
 
 const toArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 
-// El schema usa MySQL con su colación por defecto (_ci): igualdad, orden y LIKE de strings ignoran mayúsculas
-const comparable = (value: unknown): unknown => {
+// Como PostgreSQL: igualdad, orden y LIKE de strings distinguen mayúsculas; Prisma solo las ignora con mode: 'insensitive'.
+// El orden de strings es por code point, como la colación "C".
+const comparable = (value: unknown, insensitive = false): unknown => {
     if (value instanceof Date) return value.getTime();
     if (typeof value === 'bigint') return value.toString();
-    if (typeof value === 'string') return value.toLowerCase();
+    if (typeof value === 'string' && insensitive) return value.toLowerCase();
     return value;
 };
 
-const scalarEquals = (left: unknown, right: unknown): boolean => {
+const scalarEquals = (left: unknown, right: unknown, insensitive = false): boolean => {
     if (typeof left === 'bigint' || typeof right === 'bigint') {
         return left !== null && left !== undefined && right !== null && right !== undefined && String(left) === String(right);
     }
-    return comparable(left) === comparable(right);
+    return comparable(left, insensitive) === comparable(right, insensitive);
 };
 
-const compare = (left: unknown, right: unknown): number => {
-    const a = comparable(left);
-    const b = comparable(right);
+const compare = (left: unknown, right: unknown, insensitive = false): number => {
+    const a = comparable(left, insensitive);
+    const b = comparable(right, insensitive);
     if (a === b) return 0;
     if (a === null || a === undefined) return -1;
     if (b === null || b === undefined) return 1;
@@ -123,36 +125,40 @@ const SCALAR_OPERATORS: Record<string, true> = {
     mode: true
 };
 
-const matchesScalar = (value: unknown, condition: unknown): boolean => {
+const fold = (text: string, insensitive: boolean): string => (insensitive ? text.toLowerCase() : text);
+
+// mode: 'insensitive' también alcanza a los operadores anidados en not
+const matchesScalar = (value: unknown, condition: unknown, inheritedInsensitive = false): boolean => {
     if (!isPlainObject(condition) || !Object.keys(condition).every((key) => SCALAR_OPERATORS[key])) {
-        return scalarEquals(value, condition);
+        return scalarEquals(value, condition, inheritedInsensitive);
     }
 
+    const insensitive = inheritedInsensitive || condition['mode'] === 'insensitive';
     return Object.entries(condition).every(([operator, operand]) => {
         if (operand === undefined) return true;
         switch (operator) {
             case 'equals':
-                return scalarEquals(value, operand);
+                return scalarEquals(value, operand, insensitive);
             case 'in':
-                return toArray(operand).some((item) => scalarEquals(value, item));
+                return toArray(operand).some((item) => scalarEquals(value, item, insensitive));
             case 'notIn':
-                return !toArray(operand).some((item) => scalarEquals(value, item));
+                return !toArray(operand).some((item) => scalarEquals(value, item, insensitive));
             case 'not':
-                return !matchesScalar(value, operand);
+                return !matchesScalar(value, operand, insensitive);
             case 'lt':
-                return compare(value, operand) < 0;
+                return compare(value, operand, insensitive) < 0;
             case 'lte':
-                return compare(value, operand) <= 0;
+                return compare(value, operand, insensitive) <= 0;
             case 'gt':
-                return compare(value, operand) > 0;
+                return compare(value, operand, insensitive) > 0;
             case 'gte':
-                return compare(value, operand) >= 0;
+                return compare(value, operand, insensitive) >= 0;
             case 'contains':
-                return typeof value === 'string' && value.toLowerCase().includes(String(operand).toLowerCase());
+                return typeof value === 'string' && fold(value, insensitive).includes(fold(String(operand), insensitive));
             case 'startsWith':
-                return typeof value === 'string' && value.toLowerCase().startsWith(String(operand).toLowerCase());
+                return typeof value === 'string' && fold(value, insensitive).startsWith(fold(String(operand), insensitive));
             case 'endsWith':
-                return typeof value === 'string' && value.toLowerCase().endsWith(String(operand).toLowerCase());
+                return typeof value === 'string' && fold(value, insensitive).endsWith(fold(String(operand), insensitive));
             default:
                 return true;
         }
@@ -170,10 +176,13 @@ export const notFoundError = (operation: string): Error =>
 export class FakeDb {
     readonly tables: Record<ModelName, Row[]> = this.emptyTables();
     subjectStudents: SubjectStudentLink[] = [];
+    // Cada operación que la app pidió al cliente ("professor.findUnique", "$transaction"...); insert/patch de los tests no cuentan
+    readonly calls: string[] = [];
 
     reset(): void {
         for (const model of MODEL_NAMES) this.tables[model] = [];
         this.subjectStudents = [];
+        this.calls.length = 0;
     }
 
     insert(model: ModelName, row: Row): Row {
@@ -405,6 +414,12 @@ export interface FakeDelegate {
 }
 
 const createDelegate = (db: FakeDb, model: ModelName): FakeDelegate => {
+    const recorded =
+        <A extends unknown[], R>(operation: string, run: (...args: A) => R) =>
+        (...args: A): R => {
+            db.calls.push(`${model}.${operation}`);
+            return run(...args);
+        };
     const findFirst = async (args: Args = {}): Promise<Row | null> => {
         const row = db.query(model, args)[0];
         return row ? db.project(model, row, args) : null;
@@ -416,49 +431,53 @@ const createDelegate = (db: FakeDb, model: ModelName): FakeDelegate => {
     };
 
     return {
-        findUnique: findFirst,
-        findFirst,
-        findUniqueOrThrow: async (args: Args) => db.project(model, findOrFail(args, 'findUniqueOrThrow'), args),
-        findFirstOrThrow: async (args: Args = {}) => db.project(model, findOrFail(args, 'findFirstOrThrow'), args),
-        findMany: async (args: Args = {}) => db.query(model, args).map((row) => db.project(model, row, args)),
-        count: async (args: Args = {}) => db.query(model, { where: args['where'] }).length,
-        create: async (args: Args) => {
+        findUnique: recorded('findUnique', findFirst),
+        findFirst: recorded('findFirst', findFirst),
+        findUniqueOrThrow: recorded('findUniqueOrThrow', async (args: Args) =>
+            db.project(model, findOrFail(args, 'findUniqueOrThrow'), args)
+        ),
+        findFirstOrThrow: recorded('findFirstOrThrow', async (args: Args = {}) =>
+            db.project(model, findOrFail(args, 'findFirstOrThrow'), args)
+        ),
+        findMany: recorded('findMany', async (args: Args = {}) => db.query(model, args).map((row) => db.project(model, row, args))),
+        count: recorded('count', async (args: Args = {}) => db.query(model, { where: args['where'] }).length),
+        create: recorded('create', async (args: Args) => {
             const row = db.insert(model, {});
             db.applyWrite(model, row, (args['data'] as Args) ?? {});
             return db.project(model, row, args);
-        },
-        createMany: async (args: Args) => {
+        }),
+        createMany: recorded('createMany', async (args: Args) => {
             const items = toArray(args['data']);
             for (const item of items) db.insert(model, item as Row);
             return { count: items.length };
-        },
-        update: async (args: Args) => {
+        }),
+        update: recorded('update', async (args: Args) => {
             const row = findOrFail({ where: args['where'] }, 'update');
             db.applyWrite(model, row, (args['data'] as Args) ?? {});
             return db.project(model, row, args);
-        },
-        updateMany: async (args: Args = {}) => {
+        }),
+        updateMany: recorded('updateMany', async (args: Args = {}) => {
             const rows = db.query(model, { where: args['where'] });
             for (const row of rows) db.applyWrite(model, row, (args['data'] as Args) ?? {});
             return { count: rows.length };
-        },
-        upsert: async (args: Args) => {
+        }),
+        upsert: recorded('upsert', async (args: Args) => {
             const existing = db.query(model, { where: args['where'] })[0];
             const row = existing ?? db.insert(model, {});
             db.applyWrite(model, row, ((existing ? args['update'] : args['create']) as Args) ?? {});
             return db.project(model, row, args);
-        },
-        delete: async (args: Args) => {
+        }),
+        delete: recorded('delete', async (args: Args) => {
             const row = findOrFail({ where: args['where'] }, 'delete');
             const projected = db.project(model, row, args);
             db.remove(model, [row]);
             return projected;
-        },
-        deleteMany: async (args: Args = {}) => {
+        }),
+        deleteMany: recorded('deleteMany', async (args: Args = {}) => {
             const rows = db.query(model, { where: args['where'] });
             db.remove(model, rows);
             return { count: rows.length };
-        }
+        })
     };
 };
 
@@ -472,9 +491,16 @@ const createClient = (db: FakeDb): FakePrismaClient => {
     const delegates = Object.fromEntries(MODEL_NAMES.map((model) => [model, createDelegate(db, model)])) as Record<ModelName, FakeDelegate>;
     const client: FakePrismaClient = {
         ...delegates,
-        $transaction: async (input) => (typeof input === 'function' ? input(client) : Promise.all(input)),
-        $connect: async () => undefined,
-        $disconnect: async () => undefined
+        $transaction: async (input) => {
+            db.calls.push('$transaction');
+            return typeof input === 'function' ? input(client) : Promise.all(input);
+        },
+        $connect: async () => {
+            db.calls.push('$connect');
+        },
+        $disconnect: async () => {
+            db.calls.push('$disconnect');
+        }
     };
     return client;
 };

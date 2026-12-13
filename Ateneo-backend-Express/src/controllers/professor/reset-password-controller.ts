@@ -2,6 +2,7 @@ import { GetProfessorResetCodeByEmailHelper } from 'src/helpers/professor/get-pr
 import { ResetPasswordHelper } from 'src/helpers/professor/reset-password-helper';
 import { isResetCodeValid } from 'src/utils/generate-reset-password-code';
 import { NotFoundError, UnauthorizedError, ValidationError } from 'src/utils/custom-errors';
+import { normalizeEmail } from 'src/utils/normalize-email';
 import bcrypt from 'bcrypt';
 
 export interface ResetPasswordControllerParams {
@@ -11,7 +12,7 @@ export interface ResetPasswordControllerParams {
 }
 
 export const ResetPasswordController = async (params: ResetPasswordControllerParams): Promise<void> => {
-    const { email, code, newPassword } = params;
+    const { code, newPassword } = params;
 
     // Validar que la contraseña tenga al menos 6 caracteres
     if (!newPassword || newPassword.length < 6) {
@@ -19,6 +20,7 @@ export const ResetPasswordController = async (params: ResetPasswordControllerPar
     }
 
     // Buscar profesor por email
+    const email = normalizeEmail(params.email);
     const professor = await GetProfessorResetCodeByEmailHelper(email);
 
     if (!professor) {
