@@ -7,7 +7,7 @@ import 'src/app';
 // Ningún test toca la base real: todo import de src/config/prisma recibe el Prisma en memoria
 jest.mock('src/config/prisma', () => jest.requireActual('./support/fake-prisma'));
 
-// Que el .env del desarrollador (JWT_SECRET_KEY, TRUST_PROXY, SMTP_*, DATABASE_URL) no cambie el resultado de los tests
+// Que el .env del desarrollador (JWT_SECRET_KEY, TRUST_PROXY, BREVO_API_KEY, MAIL_*, DATABASE_URL) no cambie el resultado de los tests
 jest.mock('dotenv', () => ({ config: () => ({ parsed: {} }) }));
 
 jest.mock('morgan', () => () => (_req: Request, _res: Response, next: NextFunction) => next());

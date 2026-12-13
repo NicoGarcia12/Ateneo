@@ -1,6 +1,7 @@
+import type * as EmailService from 'src/utils/email-service';
 import { IDS, expectErrorResponse, loadApp, professorA, sendRequest, tokenFor } from '../support/fixtures';
 
-// Solo la parte de Puppeteer y Nodemailer que usa la generación del resumen académico
+// Solo la parte de Puppeteer que usa la generación del resumen académico
 interface PdfPage {
     setJavaScriptEnabled(enabled: boolean): Promise<void>;
     setRequestInterception(enabled: boolean): Promise<void>;
@@ -14,15 +15,14 @@ interface PdfBrowser {
     close(): Promise<void>;
 }
 
-interface MailTransport {
-    sendMail(message: { to: string }): Promise<void>;
-}
-
 const mockLaunch = jest.fn<Promise<PdfBrowser>, []>();
-const mockCreateTransport = jest.fn<MailTransport, [object]>();
+const mockSendEmail = jest.fn<Promise<void>, [EmailService.SendEmailParams]>();
 
 jest.mock('puppeteer', () => ({ __esModule: true, default: { launch: mockLaunch } }));
-jest.mock('nodemailer', () => ({ __esModule: true, default: { createTransport: mockCreateTransport } }));
+jest.mock('src/utils/email-service', () => ({
+    ...jest.requireActual<typeof EmailService>('src/utils/email-service'),
+    sendEmail: mockSendEmail
+}));
 
 const PDF_BYTES = Uint8Array.from(Buffer.from('%PDF'));
 
@@ -68,14 +68,8 @@ describe('POST /subjects/:subjectId/generate-academic-summary-pdf', () => {
 });
 
 describe('POST /subjects/:subjectId/send-academic-summary-email', () => {
-    const sendMail = jest.fn<Promise<void>, [{ to: string }]>();
-
-    // Con SMTP configurado y el transporte respondiendo bien, el único freno posible es el control de pertenencia
-    beforeEach(() => {
-        jest.replaceProperty(process, 'env', { ...process.env, SMTP_USER: 'ateneo@ateneo.test', SMTP_PASS: 'clave-smtp' });
-        sendMail.mockResolvedValue(undefined);
-        mockCreateTransport.mockReturnValue({ sendMail });
-    });
+    // Con el envío respondiendo bien, el único freno posible es el control de pertenencia
+    beforeEach(() => mockSendEmail.mockResolvedValue(undefined));
 
     it('con la materia de otro profesor responde 403 sin enviar ningún email', async () => {
         const { app } = await loadApp();
@@ -86,8 +80,7 @@ describe('POST /subjects/:subjectId/send-academic-summary-email', () => {
         });
 
         expectErrorResponse(response, 403);
-        expect(mockCreateTransport).not.toHaveBeenCalled();
-        expect(sendMail).not.toHaveBeenCalled();
+        expect(mockSendEmail).not.toHaveBeenCalled();
     });
 
     it('con su propia materia envía el resumen a su email', async () => {
@@ -99,7 +92,7 @@ describe('POST /subjects/:subjectId/send-academic-summary-email', () => {
         });
 
         expect(response.status).toBe(200);
-        expect(sendMail).toHaveBeenCalledTimes(1);
-        expect(sendMail.mock.calls[0]?.[0].to).toContain(professorA.email);
+        expect(mockSendEmail).toHaveBeenCalledTimes(1);
+        expect(mockSendEmail.mock.calls[0]?.[0].to).toContainEqual(expect.objectContaining({ email: professorA.email }));
     });
 });

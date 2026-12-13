@@ -1,70 +1,70 @@
-import nodemailer from 'nodemailer';
-import * as fs from 'fs';
-import * as path from 'path';
+const BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email';
+const DEFAULT_FROM_NAME = 'Ateneo';
+const BREVO_TIMEOUT_MS = 10_000;
+const MAX_LOGGED_MESSAGE_LENGTH = 200;
 
 export interface SendEmailParams {
     to: { email: string; name: string }[];
     subject: string;
     htmlContent: string;
-    attachment?: {
-        content: string; // Base64
-        name: string;
-    };
 }
 
-export const getLogoBase64 = (): string => {
-    const logoPath = path.resolve(__dirname, '../../Archivos extras/Ateneo-logo.png');
-    if (fs.existsSync(logoPath)) {
-        const logoBuffer = fs.readFileSync(logoPath);
-        return logoBuffer.toString('base64');
+const requireEnv = (name: string): string => {
+    const value = process.env[name];
+    if (!value) {
+        throw new Error(`La variable de entorno ${name} debe estar configurada para enviar emails`);
     }
-    return '';
+    return value;
+};
+
+// Solo el code de Brevo o un message corto: el body completo puede traer datos del envío
+const describeBrevoError = async (response: Response): Promise<string> => {
+    const text = await response.text().catch(() => '');
+    try {
+        const { code, message } = JSON.parse(text) as { code?: unknown; message?: unknown };
+        if (typeof code === 'string') {
+            return `code ${code}`;
+        }
+        return typeof message === 'string' ? message.slice(0, MAX_LOGGED_MESSAGE_LENGTH) : '';
+    } catch {
+        return text.slice(0, MAX_LOGGED_MESSAGE_LENGTH);
+    }
 };
 
 export const sendEmail = async (params: SendEmailParams): Promise<void> => {
-    const { to, subject, htmlContent, attachment } = params;
+    const { to, subject, htmlContent } = params;
 
-    // Configurar transporter de nodemailer con Outlook
-    const transporter = nodemailer.createTransport({
-        host: process.env['SMTP_HOST'] || 'smtp.office365.com',
-        port: Number(process.env['SMTP_PORT']) || 587,
-        secure: process.env['SMTP_SECURE'] === 'true',
-        auth: {
-            user: process.env['SMTP_USER'] || '',
-            pass: process.env['SMTP_PASS'] || ''
-        }
-    });
+    const apiKey = requireEnv('BREVO_API_KEY');
+    const fromEmail = requireEnv('MAIL_FROM_EMAIL');
+    const fromName = process.env['MAIL_FROM_NAME'] || DEFAULT_FROM_NAME;
+    // Sin dominio propio Brevo reescribe el remitente: las respuestas tienen que ir a una casilla real
+    const replyTo = process.env['MAIL_REPLY_TO'] || fromEmail;
 
-    // Reemplazar el CID del logo con data URL en base64
-    const logoBase64 = getLogoBase64();
-    const htmlWithEmbeddedLogo = logoBase64
-        ? htmlContent.replace(/src="cid:ateneo-logo"/g, `src="data:image/png;base64,${logoBase64}"`)
-        : htmlContent;
-
-    // Preparar los destinatarios en formato string separado por comas
-    const recipients = to.map((recipient) => `"${recipient.name}" <${recipient.email}>`).join(', ');
-
-    // Preparar el adjunto si existe
-    const attachments = attachment
-        ? [
-              {
-                  filename: attachment.name,
-                  content: Buffer.from(attachment.content, 'base64'),
-                  contentType: 'application/pdf'
-              }
-          ]
-        : [];
-
+    let response: Response;
     try {
-        await transporter.sendMail({
-            from: `"${process.env['SMTP_SENDER_NAME'] || 'Sistema Ateneo'}" <${process.env['SMTP_USER']}>`,
-            to: recipients,
-            subject: subject,
-            html: htmlWithEmbeddedLogo,
-            attachments: attachments
+        response = await fetch(BREVO_SEND_URL, {
+            method: 'POST',
+            headers: {
+                'api-key': apiKey,
+                'content-type': 'application/json',
+                accept: 'application/json'
+            },
+            body: JSON.stringify({
+                sender: { email: fromEmail, name: fromName },
+                to: to.map(({ email, name }) => (name ? { email, name } : { email })),
+                subject,
+                htmlContent,
+                replyTo: { email: replyTo }
+            }),
+            signal: AbortSignal.timeout(BREVO_TIMEOUT_MS)
         });
     } catch (error) {
-        console.error('Error al enviar email con Nodemailer:', error);
-        throw new Error('No se pudo enviar el email');
+        throw new Error('No se pudo enviar el email: falló la llamada a Brevo', { cause: error });
+    }
+
+    if (!response.ok) {
+        const detail = await describeBrevoError(response);
+        console.error(`Brevo rechazó el envío del email (HTTP ${response.status})${detail ? `: ${detail}` : ''}`);
+        throw new Error(`No se pudo enviar el email: Brevo respondió HTTP ${response.status}`);
     }
 };
