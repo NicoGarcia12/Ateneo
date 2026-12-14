@@ -8,58 +8,88 @@ name: Ateneo
 ## Define cuándo se ejecuta el workflow: en cualquier push a cualquier rama,
 ## o a pedido (workflow_dispatch)
 on:
-  push: 
+  push:
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Ateneo-backend-Express
     steps:
-      ## Descarga el código fuente del repo para que los siguientes pasos puedan acceder a él
       - name: Checkout repository
-        uses: actions/checkout@v3
+        # v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
-      ## Instala Node.js versión 18 (LTS, recomendado para 2025)
+      ## Misma versión que engines.node y que NODE_VERSION en render.yaml
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 18
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Ateneo-backend-Express/package-lock.json
 
-      ## Instala las dependencias del backend
+      ## Los tests mockean Puppeteer: el Chrome que baja en su postinstall no se usa en CI
       - name: Install backend dependencies
-        run: |
-          cd Ateneo-backend-Express
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
 
-      ## Ejecuta Prettier en el backend
+      ## Sin el cliente generado desde schema.prisma, los tipos de @prisma/client no traen los modelos ni los enums
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
       - name: Run Prettier check (backend)
-        run: |
-          cd Ateneo-backend-Express
-          npx prettier --check "**/*.{js,ts,tsx,jsx,css,scss,md,json,yml,yaml,html}"
+        run: npx prettier --check "**/*.{js,ts,tsx,jsx,css,scss,md,json,yml,yaml,html}"
+
+      - name: Type-check tests (backend)
+        run: npm run test:types
+
+      - name: Run tests (backend)
+        run: npm test
+
+      - name: Build (backend)
+        run: npm run build
 
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Ateneo-frontend-Angular
     steps:
-      ## Descarga el código fuente del repo para que los siguientes pasos puedan acceder a él
       - name: Checkout repository
-        uses: actions/checkout@v3
+        # v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
-      ## Instala Node.js versión 18 (LTS, recomendado para 2025)
+      ## Misma versión que engines.node del front
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 18
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Ateneo-frontend-Angular/package-lock.json
 
-      ## Instala las dependencias del frontend
       - name: Install frontend dependencies
-        run: |
-          cd Ateneo-frontend-Angular
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: npm ci
 
-      ## Ejecuta Prettier en el frontend
       - name: Run Prettier check (frontend)
-        run: |
-          cd Ateneo-frontend-Angular
-          npx prettier --check "**/*.{js,ts,tsx,jsx,css,scss,md,json,yml,yaml,html}"
+        run: npx prettier --check "**/*.{js,ts,tsx,jsx,css,scss,md,json,yml,yaml,html}"
+
+      ## Usa el Google Chrome del runner (CHROME_BIN): Ubuntu trae un perfil de AppArmor para
+      ## /opt/google/chrome/chrome, así que el sandbox funciona sin --no-sandbox
+      - name: Run tests (frontend)
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+      ## scripts/generate-prod-environment.mjs, que corre el script build, exige una URL https; en CI solo se compila, no se despliega
+      - name: Build (frontend)
+        env:
+          API_BASE_URL: https://api.example.com
+        run: npm run build
