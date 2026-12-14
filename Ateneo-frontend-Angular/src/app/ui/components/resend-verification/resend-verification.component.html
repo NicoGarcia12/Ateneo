@@ -1,0 +1,13 @@
+<form class="resend-verification-form" [formGroup]="form" (ngSubmit)="resend()">
+    <mat-form-field *ngIf="!email" appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" placeholder="Email" autocomplete="email" />
+        <mat-error *ngIf="hasError('required')"> El email es requerido </mat-error>
+        <mat-error *ngIf="hasError('invalidEmail')"> El email debe tener el formato: ejemplo&#64;dominio.com </mat-error>
+    </mat-form-field>
+
+    <app-submit [loading]="loading()" [disabled]="form.invalid || secondsLeft() > 0" class="secondary"> Reenviar mail </app-submit>
+
+    <p class="cooldown-hint" *ngIf="secondsLeft() > 0" aria-hidden="true">Vas a poder pedir otro mail en {{ secondsLeft() }} s</p>
+    <p class="visually-hidden" aria-live="polite">{{ cooldownAnnouncement() }}</p>
+</form>

@@ -8,7 +8,8 @@ const ENDPOINTS: ReadonlyArray<[string, (email: unknown) => object]> = [
     ['/professors/sign-up', (email) => ({ email, password: 'clave-nueva-123', firstName: 'Ana', lastName: 'Ejemplo' })],
     ['/professors/request-password-reset', (email) => ({ email })],
     ['/professors/verify-reset-code', (email) => ({ email, code: '123456' })],
-    ['/professors/reset-password', (email) => ({ email, code: '123456', newPassword: 'clave-nueva-456' })]
+    ['/professors/reset-password', (email) => ({ email, code: '123456', newPassword: 'clave-nueva-456' })],
+    ['/professors/resend-verification', (email) => ({ email })]
 ];
 
 describe('Email que no es un string', () => {

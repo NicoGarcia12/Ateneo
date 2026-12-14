@@ -5,6 +5,8 @@ import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { buildApiUrl } from '../../../utils/api';
 
+export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
+
 interface ILoginUseCase {
     email: string;
     password: string;

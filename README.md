@@ -67,6 +67,8 @@
 ### 6. **Autenticación y Seguridad**
 - ✅ Registro de profesores con validación de datos
 - ✅ Inicio de sesión con JWT (JSON Web Tokens)
+- ✅ Verificación del email al registrarse: el inicio de sesión se habilita al abrir el enlace del mail (válido por 24 horas, de un solo uso)
+- ✅ Reenvío del email de verificación con espera de 1 minuto, y límites por IP para el registro, la verificación y el reenvío
 - ✅ Recuperación de contraseña mediante código de verificación
 - ✅ Códigos de 6 dígitos enviados por email (válidos por 15 minutos)
 - ✅ El código se invalida tras 5 intentos fallidos y no se reenvía si se pidió hace menos de 1 minuto
@@ -134,7 +136,7 @@ JWT_SECRET_KEY=clave_aleatoria_de_32_caracteres_o_mas
 # Seed (solo si vas a cargar datos de prueba): completá con una contraseña propia de al menos 8 caracteres
 SEED_PROFESSOR_PASSWORD=
 
-# Emails con Brevo (obligatorio para el reseteo de contraseña y el envío de resúmenes académicos)
+# Emails con Brevo (obligatorio para verificar el email al registrarse, el reseteo de contraseña y el envío de resúmenes académicos)
 BREVO_API_KEY=tu_api_key_de_brevo
 MAIL_FROM_EMAIL=tu_remitente_verificado@gmail.com
 MAIL_FROM_NAME=Ateneo
@@ -144,7 +146,8 @@ MAIL_REPLY_TO=tu_correo@gmail.com
 **Notas importantes:**
 - Reemplaza los valores de ejemplo por tus propios datos
 - Los emails salen por la API HTTP de Brevo (no por SMTP, que Render gratis bloquea). `MAIL_FROM_NAME` es opcional (por defecto `Ateneo`) y `MAIL_REPLY_TO` también (por defecto `MAIL_FROM_EMAIL`)
-- Sin `BREVO_API_KEY` y `MAIL_FROM_EMAIL` no funcionan el reseteo de contraseña ni el envío de resúmenes académicos
+- Sin `BREVO_API_KEY` y `MAIL_FROM_EMAIL` no funcionan la verificación del email al registrarse, el reseteo de contraseña ni el envío de resúmenes académicos
+- `URL_BASE` también arma el link del mail de verificación (`${URL_BASE}/verify-email?token=...`): un profesor nuevo no puede iniciar sesión hasta abrirlo
 - En Brevo: verificá el remitente en **Settings → Senders, Domains, IPs → Senders**; si la cuenta nunca mandó mails transaccionales, pedí la activación por ticket a soporte; creá la API key en **Settings → SMTP & API**
 - Usá una API key **Restricted**, con permiso solo para enviar mails transaccionales, y una key por integración (local, Render): si una se filtra, borrás solo esa
 - La lista de IPs autorizadas (**Settings → Security → Authorized IPs**) vale para toda la cuenta, no por key: autorizá los rangos de salida de Render (**Connect → Outbound**) o desactivá el bloqueo para la API

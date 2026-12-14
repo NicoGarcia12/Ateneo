@@ -10,18 +10,22 @@ datasource db {
 }
 
 model Professor {
-  id                         String    @id
-  firstName                  String
-  lastName                   String
-  email                      String    @unique
-  password                   String
-  resetPasswordCode          String?
-  resetPasswordCodeCreatedAt DateTime?
-  resetPasswordCodeFailedAttempts Int @default(0)
-  passwordChangedAt          DateTime?
-  emailActivated             Boolean
-  role                       Role      @default(PROFESSOR)
-  subjects                   Subject[]
+  id                              String    @id
+  firstName                       String
+  lastName                        String
+  email                           String    @unique
+  password                        String
+  resetPasswordCode               String?
+  resetPasswordCodeCreatedAt      DateTime?
+  resetPasswordCodeFailedAttempts Int       @default(0)
+  passwordChangedAt               DateTime?
+  emailActivated                  Boolean
+  emailVerifiedAt                 DateTime?
+  emailVerificationTokenHash      String?   @unique
+  emailVerificationExpiresAt      DateTime?
+  emailVerificationSentAt         DateTime?
+  role                            Role      @default(PROFESSOR)
+  subjects                        Subject[]
 }
 
 model Student {

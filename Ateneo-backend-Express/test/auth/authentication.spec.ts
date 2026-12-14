@@ -1,4 +1,5 @@
 import * as jwt from 'jsonwebtoken';
+import type * as EmailService from 'src/utils/email-service';
 import { TEST_JWT_SECRET } from '../support/constants';
 import {
     HttpMethod,
@@ -13,6 +14,12 @@ import {
     tokenFor,
     unsignedTokenFor
 } from '../support/fixtures';
+
+// El sign-up manda el mail de verificación: sin el mock intentaría salir por la red
+jest.mock('src/utils/email-service', () => ({
+    ...jest.requireActual<typeof EmailService>('src/utils/email-service'),
+    sendEmail: jest.fn(async () => undefined)
+}));
 
 // Ids inexistentes: sin el middleware ninguna de estas requests llega a efectos reales (PDF, emails) ni devuelve 401
 const MISSING = 'inexistente';
@@ -140,7 +147,7 @@ describe('Autenticación: rutas públicas no exigen token', () => {
             body: { email: 'nuevo@ateneo.test', password: 'clave-nueva-123', firstName: 'Nuevo', lastName: 'Profesor' }
         });
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(201);
         expect(db.tables.professor.some((professor) => professor['email'] === 'nuevo@ateneo.test')).toBe(true);
     });
 

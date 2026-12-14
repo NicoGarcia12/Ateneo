@@ -1,0 +1,34 @@
+<app-header></app-header>
+<div class="verify-email-sent-container">
+    <div class="content-container">
+        <mat-icon class="status-icon" aria-hidden="true">mark_email_unread</mat-icon>
+        <h1>Verificá tu mail</h1>
+
+        <ng-container *ngIf="reason === 'login'; else signUpText">
+            <p class="instructions">Tu cuenta todavía no está verificada. Antes de iniciar sesión tenés que confirmar tu mail.</p>
+            <ng-container *ngIf="email">
+                <p class="instructions">Buscá el mail de verificación que te mandamos a</p>
+                <p class="email-display">{{ email }}</p>
+            </ng-container>
+        </ng-container>
+        <ng-template #signUpText>
+            <ng-container *ngIf="email; else noEmailText">
+                <p class="instructions">Te mandamos un link de verificación a</p>
+                <p class="email-display">{{ email }}</p>
+            </ng-container>
+            <ng-template #noEmailText>
+                <p class="instructions">Te mandamos un link de verificación al mail con el que te registraste.</p>
+            </ng-template>
+        </ng-template>
+
+        <p class="instructions">
+            Hacé clic en el link del mail para activar tu cuenta. Si no lo encontrás, revisá la carpeta de spam o pedí uno nuevo.
+        </p>
+
+        <app-resend-verification [email]="email"></app-resend-verification>
+
+        <div class="back-to-login">
+            <a routerLink="/login">Volver al inicio de sesión</a>
+        </div>
+    </div>
+</div>

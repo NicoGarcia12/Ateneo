@@ -1,0 +1,50 @@
+<app-header></app-header>
+<div class="verify-email-container">
+    <div class="content-container" [ngSwitch]="status()">
+        <div *ngSwitchCase="'loading'" class="status-block" role="status">
+            <mat-spinner diameter="48"></mat-spinner>
+            <p class="instructions">Estamos verificando tu mail…</p>
+        </div>
+
+        <div *ngSwitchCase="'success'" class="status-block">
+            <mat-icon class="status-icon success" aria-hidden="true">mark_email_read</mat-icon>
+            <h1>¡Listo! Tu mail quedó verificado</h1>
+            <p class="instructions">Ya podés iniciar sesión con tu cuenta.</p>
+            <a mat-flat-button class="primary-button" routerLink="/login">Ir a iniciar sesión</a>
+        </div>
+
+        <div *ngSwitchCase="'network-error'" class="status-block">
+            <mat-icon class="status-icon error" aria-hidden="true">cloud_off</mat-icon>
+            <h1>No pudimos verificar tu mail</h1>
+            <p class="instructions">No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.</p>
+            <button mat-flat-button class="primary-button" type="button" (click)="verify()">Reintentar</button>
+        </div>
+
+        <div *ngSwitchCase="'server-error'" class="status-block">
+            <mat-icon class="status-icon error" aria-hidden="true">error_outline</mat-icon>
+            <h1>No pudimos verificar tu mail</h1>
+            <p class="instructions">El servidor tuvo un problema al procesar la verificación. Probá de nuevo en unos minutos.</p>
+            <button mat-flat-button class="primary-button" type="button" (click)="verify()">Reintentar</button>
+        </div>
+
+        <div *ngSwitchDefault class="status-block">
+            <mat-icon class="status-icon error" aria-hidden="true">link_off</mat-icon>
+            <ng-container *ngIf="status() === 'invalid'; else missingTokenText">
+                <h1>El link de verificación es inválido o venció</h1>
+                <p class="instructions">
+                    Puede que ya lo hayas usado o que haya pasado demasiado tiempo. Ingresá tu mail y te mandamos un link nuevo.
+                </p>
+            </ng-container>
+            <ng-template #missingTokenText>
+                <h1>El link de verificación está incompleto</h1>
+                <p class="instructions">Abrí el link completo desde el mail que te mandamos o ingresá tu mail para recibir uno nuevo.</p>
+            </ng-template>
+
+            <app-resend-verification></app-resend-verification>
+
+            <div class="back-to-login">
+                <a routerLink="/login">Ir a iniciar sesión</a>
+            </div>
+        </div>
+    </div>
+</div>

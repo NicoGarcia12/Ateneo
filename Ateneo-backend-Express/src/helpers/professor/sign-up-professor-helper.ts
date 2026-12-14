@@ -1,42 +1,24 @@
-import { Professor } from '@prisma/client';
 import { prisma } from 'src/config/prisma';
 import { generateId } from 'src/utils/generate-id';
 
-export interface ProfessorResponse {
-    id: string;
+export interface SignUpProfessorHelperParams {
     email: string;
+    password: string;
     firstName: string;
     lastName: string;
-    emailActivated: boolean;
+    emailVerificationTokenHash: string;
+    emailVerificationExpiresAt: Date;
+    emailVerificationSentAt: Date;
 }
 
-export const SignUpProfessorHelper = async (
-    email: string,
-    password: string,
-    firstName: string,
-    lastName: string
-): Promise<ProfessorResponse> => {
-    try {
-        const professor = await prisma.professor.create({
-            data: {
-                id: generateId('professor'),
-                email: email,
-                firstName: firstName,
-                lastName: lastName,
-                password: password,
-                emailActivated: true
-            },
-            select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                emailActivated: true
-            }
-        });
-
-        return professor;
-    } catch (error: any) {
-        throw error;
-    }
+// emailVerifiedAt queda null hasta que el profesor abra el link del mail
+export const SignUpProfessorHelper = async (params: SignUpProfessorHelperParams): Promise<void> => {
+    await prisma.professor.create({
+        data: {
+            id: generateId('professor'),
+            ...params,
+            emailActivated: true
+        },
+        select: { id: true }
+    });
 };

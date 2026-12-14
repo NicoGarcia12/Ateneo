@@ -64,7 +64,10 @@ export const newStudentExists = (db: FakeDb): boolean => db.tables.student.some(
 export const LOGIN_FAILED_MESSAGE = 'No se pudo iniciar sesión. Por favor, verifica tus credenciales e inténtalo de nuevo';
 
 // Costo bajo para que el hash no domine el tiempo de los tests; bcrypt.compare lee el costo del propio hash
-const BCRYPT_TEST_ROUNDS = 4;
+export const BCRYPT_TEST_ROUNDS = 4;
+
+// La migración de #55 marca como verificados a los profesores que ya existían: los del seed lo están desde antes de cada test
+const SEEDED_EMAIL_VERIFIED_AT = new Date('2026-01-01T00:00:00.000Z');
 
 const PROFESSORS = [professorA, professorB, adminProfessor].map((professor) => ({
     ...professor,
@@ -83,6 +86,7 @@ export const seedDb = (db: FakeDb): void => {
             ...professor,
             password: passwordHash,
             emailActivated: true,
+            emailVerifiedAt: SEEDED_EMAIL_VERIFIED_AT,
             resetPasswordCode: null,
             resetPasswordCodeCreatedAt: null
         });

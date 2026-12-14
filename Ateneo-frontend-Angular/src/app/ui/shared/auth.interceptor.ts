@@ -11,7 +11,9 @@ const PUBLIC_API_PATHS: Record<string, true> = {
     '/professors/sign-up': true,
     '/professors/request-password-reset': true,
     '/professors/verify-reset-code': true,
-    '/professors/reset-password': true
+    '/professors/reset-password': true,
+    '/professors/verify-email': true,
+    '/professors/resend-verification': true
 };
 
 export function parseApiBaseUrl(rawBaseUrl: string): URL | null {
