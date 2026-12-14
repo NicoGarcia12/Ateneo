@@ -69,6 +69,8 @@
 - ✅ Inicio de sesión con JWT (JSON Web Tokens)
 - ✅ Recuperación de contraseña mediante código de verificación
 - ✅ Códigos de 6 dígitos enviados por email (válidos por 15 minutos)
+- ✅ El código se invalida tras 5 intentos fallidos y no se reenvía si se pidió hace menos de 1 minuto
+- ✅ Límite de intentos de login por IP + email (5 fallidos) y por IP (30 fallidos), con cupo propio para la edición de perfil
 - ✅ Protección de rutas y endpoints con tokens
 - ✅ Actualización de perfil del profesor
 
