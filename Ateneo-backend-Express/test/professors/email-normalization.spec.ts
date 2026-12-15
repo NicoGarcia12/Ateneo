@@ -5,7 +5,7 @@ import type * as EmailService from 'src/utils/email-service';
 import type { FakeDb } from '../support/fake-prisma';
 import { loadApp, professorA, sendRequest, tokenFor } from '../support/fixtures';
 
-// El envío real saldría por la red: el happy path del pedido de reseteo solo necesita que el envío no falle
+// El envío real saldría por la red: el sign-up y el happy path del pedido de reseteo solo necesitan que el envío no falle
 jest.mock('src/utils/email-service', () => ({
     ...jest.requireActual<typeof EmailService>('src/utils/email-service'),
     sendEmail: jest.fn(async () => undefined)
@@ -34,14 +34,14 @@ describe('Email del profesor sin distinguir mayúsculas', () => {
 
         const response = await signUp(app, 'Ana@Example.COM ');
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(201);
         expect(emailsAtExampleDomain(db)).toEqual(['ana@example.com']);
     });
 
     it('un segundo sign-up con el mismo email en otras mayúsculas responde el mismo 409 que un email repetido y no crea otro profesor', async () => {
         const { app, db } = await loadApp();
         const exactDuplicate = await signUp(app, professorA.email);
-        expect((await signUp(app, 'Ana@Example.COM ')).status).toBe(200);
+        expect((await signUp(app, 'Ana@Example.COM ')).status).toBe(201);
 
         const response = await signUp(app, 'ANA@example.com');
 

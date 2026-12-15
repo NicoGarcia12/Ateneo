@@ -1,4 +1,11 @@
+import type * as EmailService from 'src/utils/email-service';
 import { loadApp, professorA, sendRequest, tokenFor } from '../support/fixtures';
+
+// El sign-up manda el mail de verificación: sin el mock intentaría salir por la red
+jest.mock('src/utils/email-service', () => ({
+    ...jest.requireActual<typeof EmailService>('src/utils/email-service'),
+    sendEmail: jest.fn(async () => undefined)
+}));
 
 describe('Perfil del profesor', () => {
     it('GET /professors/:professorId no incluye el hash de la contraseña', async () => {
@@ -18,7 +25,7 @@ describe('Perfil del profesor', () => {
             body: { email: 'nuevo@ateneo.test', password: 'clave-nueva-123', firstName: 'Nuevo', lastName: 'Profesor', role: 'ADMIN' }
         });
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(201);
         expect(db.tables.professor.find((professor) => professor['email'] === 'nuevo@ateneo.test')?.['role']).toBe('PROFESSOR');
     });
 

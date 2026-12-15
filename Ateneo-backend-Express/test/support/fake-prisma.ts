@@ -76,14 +76,18 @@ const RELATIONS: Record<ModelName, Record<string, Relation>> = {
 };
 
 // Lo que Prisma devuelve para columnas con default o nullables que un create no envía; role y passwordChangedAt son de #60,
-// resetPasswordCodeFailedAttempts de #69
+// resetPasswordCodeFailedAttempts de #69, emailVerifiedAt y emailVerification* de #55
 const DEFAULTS: Partial<Record<ModelName, Row>> = {
     professor: {
         role: 'PROFESSOR',
         resetPasswordCode: null,
         resetPasswordCodeCreatedAt: null,
         resetPasswordCodeFailedAttempts: 0,
-        passwordChangedAt: null
+        passwordChangedAt: null,
+        emailVerifiedAt: null,
+        emailVerificationTokenHash: null,
+        emailVerificationExpiresAt: null,
+        emailVerificationSentAt: null
     }
 };
 

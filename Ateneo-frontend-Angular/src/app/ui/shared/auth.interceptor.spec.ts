@@ -117,6 +117,19 @@ describe('AuthInterceptor', () => {
         expect(tokenService.removeToken).not.toHaveBeenCalled();
         expect(router.navigate).not.toHaveBeenCalled();
     });
+
+    it('un 401 de la verificación o el reenvío del mail no redirige ni limpia un token viejo', () => {
+        tokenService.getToken.and.returnValue(token);
+        const urls = [buildApiUrl('professors', 'verify-email'), buildApiUrl('professors', 'resend-verification')];
+
+        urls.forEach((url) => http.post(url, {}).subscribe({ error: () => undefined }));
+        urls.forEach((url) =>
+            httpTesting.expectOne(url).flush({ status: 401, message: 'No autorizado' }, { status: 401, statusText: 'Unauthorized' })
+        );
+
+        expect(tokenService.removeToken).not.toHaveBeenCalled();
+        expect(router.navigate).not.toHaveBeenCalled();
+    });
 });
 
 describe('getApiPath', () => {

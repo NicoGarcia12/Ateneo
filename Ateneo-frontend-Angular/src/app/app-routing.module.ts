@@ -11,6 +11,8 @@ import { SubjectDetailsComponent } from './ui/pages/dashboard/subjects/subject-d
 import { ProfileComponent } from './ui/pages/dashboard/profile/profile.component';
 import { ForgotPasswordComponent } from './ui/pages/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './ui/pages/reset-password/reset-password.component';
+import { VerifyEmailComponent } from './ui/pages/verify-email/verify-email.component';
+import { VerifyEmailSentComponent } from './ui/pages/verify-email-sent/verify-email-sent.component';
 
 const routes: Routes = [
     { path: '', component: LandingComponent },
@@ -18,6 +20,8 @@ const routes: Routes = [
     { path: 'login', component: LoginComponent },
     { path: 'forgot-password', component: ForgotPasswordComponent },
     { path: 'reset-password', component: ResetPasswordComponent },
+    { path: 'verify-email', component: VerifyEmailComponent },
+    { path: 'verify-email-sent', component: VerifyEmailSentComponent },
     {
         path: 'dashboard',
         component: DashboardComponent,

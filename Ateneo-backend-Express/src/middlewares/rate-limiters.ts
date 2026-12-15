@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { ipKeyGenerator, rateLimit, RateLimitRequestHandler } from 'express-rate-limit';
 import { RESET_CODE_VALIDITY_MINUTES } from 'src/utils/generate-reset-password-code';
 import { normalizeEmailKey } from 'src/utils/normalize-email';
@@ -19,6 +19,15 @@ const RESET_CODE_WINDOW_MINUTES = RESET_CODE_VALIDITY_MINUTES;
 const PASSWORD_RESET_REQUEST_MAX_REQUESTS = 5;
 const PASSWORD_RESET_REQUEST_WINDOW_MINUTES = 60;
 
+const EMAIL_VERIFICATION_RESEND_MAX_REQUESTS = 5;
+const EMAIL_VERIFICATION_RESEND_WINDOW_MINUTES = 60;
+
+const EMAIL_VERIFICATION_MAX_FAILED_ATTEMPTS = 20;
+const EMAIL_VERIFICATION_WINDOW_MINUTES = 15;
+
+const SIGN_UP_MAX_REQUESTS = 5;
+const SIGN_UP_WINDOW_MINUTES = 60;
+
 const STUDENT_LOOKUP_MAX_REQUESTS = 30;
 const STUDENT_LOOKUP_WINDOW_MINUTES = 15;
 
@@ -29,16 +38,19 @@ interface LimiterParams {
     message: string;
     // Sin keyGenerator la clave es la IP (agrupando IPv6 por /56)
     keyGenerator?: (req: Request) => string;
+    // Sin requestWasSuccessful, con skipSuccessfulRequests solo se descuentan las respuestas < 400
+    requestWasSuccessful?: (req: Request, res: Response) => boolean;
 }
 
 const createLimiter = (params: LimiterParams): RateLimitRequestHandler => {
-    const { limit, windowMinutes, skipSuccessfulRequests, message, keyGenerator } = params;
+    const { limit, windowMinutes, skipSuccessfulRequests, message, keyGenerator, requestWasSuccessful } = params;
 
     return rateLimit({
         windowMs: windowMinutes * MS_PER_MINUTE,
         limit,
         skipSuccessfulRequests,
         keyGenerator,
+        requestWasSuccessful,
         standardHeaders: 'draft-8',
         legacyHeaders: false,
         statusCode: TOO_MANY_REQUESTS_STATUS,
@@ -48,11 +60,15 @@ const createLimiter = (params: LimiterParams): RateLimitRequestHandler => {
 
 const PASSWORD_ATTEMPT_MESSAGE = `Demasiados intentos fallidos. Por favor, inténtalo de nuevo en ${PASSWORD_ATTEMPT_WINDOW_MINUTES} minutos`;
 
+// El 403 EMAIL_NOT_VERIFIED solo sale con la contraseña correcta: no es un intento fallido
+const loginRequestWasSuccessful = (_req: Request, res: Response): boolean => res.statusCode < 400 || res.statusCode === 403;
+
 export const loginIpLimiter = createLimiter({
     limit: LOGIN_IP_MAX_FAILURES,
     windowMinutes: PASSWORD_ATTEMPT_WINDOW_MINUTES,
     skipSuccessfulRequests: true,
-    message: PASSWORD_ATTEMPT_MESSAGE
+    message: PASSWORD_ATTEMPT_MESSAGE,
+    requestWasSuccessful: loginRequestWasSuccessful
 });
 
 // Por IP + mail: agotar el cupo de una cuenta no bloquea a otros profesores que entran desde la misma red.
@@ -63,6 +79,7 @@ export const loginAttemptLimiter = createLimiter({
     windowMinutes: PASSWORD_ATTEMPT_WINDOW_MINUTES,
     skipSuccessfulRequests: true,
     message: PASSWORD_ATTEMPT_MESSAGE,
+    requestWasSuccessful: loginRequestWasSuccessful,
     keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${normalizeEmailKey(req.body?.email)}`
 });
 
@@ -88,6 +105,30 @@ export const passwordResetRequestLimiter = createLimiter({
     windowMinutes: PASSWORD_RESET_REQUEST_WINDOW_MINUTES,
     skipSuccessfulRequests: false,
     message: `Demasiadas solicitudes de reseteo de contraseña. Por favor, inténtalo de nuevo en ${PASSWORD_RESET_REQUEST_WINDOW_MINUTES} minutos`
+});
+
+// Cuenta todos los pedidos aunque respondan 200: el cooldown frena los mails a un mismo profesor, esto los pedidos por IP
+export const emailVerificationResendLimiter = createLimiter({
+    limit: EMAIL_VERIFICATION_RESEND_MAX_REQUESTS,
+    windowMinutes: EMAIL_VERIFICATION_RESEND_WINDOW_MINUTES,
+    skipSuccessfulRequests: false,
+    message: `Demasiadas solicitudes de reenvío del email de verificación. Por favor, inténtalo de nuevo en ${EMAIL_VERIFICATION_RESEND_WINDOW_MINUTES} minutos`
+});
+
+// Frena la adivinación de tokens: solo cuentan los rechazados
+export const verifyEmailLimiter = createLimiter({
+    limit: EMAIL_VERIFICATION_MAX_FAILED_ATTEMPTS,
+    windowMinutes: EMAIL_VERIFICATION_WINDOW_MINUTES,
+    skipSuccessfulRequests: true,
+    message: `Demasiados intentos fallidos de verificación del email. Por favor, inténtalo de nuevo en ${EMAIL_VERIFICATION_WINDOW_MINUTES} minutos`
+});
+
+// Cada registro manda un mail: cuenta todos los pedidos, salgan bien o no
+export const signUpLimiter = createLimiter({
+    limit: SIGN_UP_MAX_REQUESTS,
+    windowMinutes: SIGN_UP_WINDOW_MINUTES,
+    skipSuccessfulRequests: false,
+    message: `Demasiados registros desde esta red. Por favor, inténtalo de nuevo en ${SIGN_UP_WINDOW_MINUTES} minutos`
 });
 
 // Frena la enumeración de alumnos por DNI: cuenta todas las búsquedas, encuentren o no

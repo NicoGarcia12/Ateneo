@@ -2,11 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { LoginViewModelService } from './login-view-model.service';
 import { Router } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { NotifyService } from '../../shared/services/notify.service';
 import { TokenService } from '../../shared/services/token.service';
 import { DashboardTitleService } from '../dashboard/dashboard-title.service';
 import { emailValidator } from '../../../utils/validators/email.validator';
+import { EMAIL_NOT_VERIFIED_CODE } from '../../../domain/use-cases/professor/login-use-case';
+import { VERIFY_EMAIL_SENT_ROUTE, VerifyEmailSentState } from '../verify-email-sent/verify-email-sent-state';
 
 @Component({
     selector: 'app-login',
@@ -54,12 +56,17 @@ export class LoginComponent implements OnInit {
         let user = this.loginForm.value;
         this.loginViewModelService.login(user.email, user.password).subscribe(
             (response) => {
-                console.log(response);
                 this.tokenService.setToken(response.data);
                 this.router.navigate(['/dashboard/subjects']);
                 this.loadingLogin = false;
             },
             (error: HttpErrorResponse) => {
+                if (error.status === HttpStatusCode.Forbidden && error.error?.code === EMAIL_NOT_VERIFIED_CODE) {
+                    this.loadingLogin = false;
+                    const state: VerifyEmailSentState = { email: user.email, reason: 'login' };
+                    this.router.navigate([VERIFY_EMAIL_SENT_ROUTE], { state });
+                    return;
+                }
                 this.notifyService.notify(error.error.message, 'error-notify', 'Cerrar');
                 this.loadingLogin = false;
                 throw error.error.message;

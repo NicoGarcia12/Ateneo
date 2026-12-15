@@ -7,13 +7,23 @@
                 <mat-form-field appearance="outline">
                     <mat-label>Nombres</mat-label>
                     <input matInput formControlName="firstName" placeholder="Nombres" />
-                    <mat-error *ngIf="hasError('firstName', 'required')"> Campo requerido </mat-error>
+                    <mat-error *ngIf="hasError('firstName', 'required') || hasError('firstName', 'blankName')"> Campo requerido </mat-error>
+                    <mat-error *ngIf="hasError('firstName', 'nameTooLong')"> Máximo 50 caracteres </mat-error>
+                    <mat-error *ngIf="hasError('firstName', 'invalidNameCharacters')">
+                        No puede tener saltos de línea ni el carácter &lt;
+                    </mat-error>
+                    <mat-error *ngIf="hasError('firstName', 'nameContainsUrl')"> No puede contener direcciones web </mat-error>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
                     <mat-label>Apellidos</mat-label>
                     <input matInput formControlName="lastName" placeholder="Apellidos" />
-                    <mat-error *ngIf="hasError('lastName', 'required')"> Campo requerido </mat-error>
+                    <mat-error *ngIf="hasError('lastName', 'required') || hasError('lastName', 'blankName')"> Campo requerido </mat-error>
+                    <mat-error *ngIf="hasError('lastName', 'nameTooLong')"> Máximo 50 caracteres </mat-error>
+                    <mat-error *ngIf="hasError('lastName', 'invalidNameCharacters')">
+                        No puede tener saltos de línea ni el carácter &lt;
+                    </mat-error>
+                    <mat-error *ngIf="hasError('lastName', 'nameContainsUrl')"> No puede contener direcciones web </mat-error>
                 </mat-form-field>
             </div>
 

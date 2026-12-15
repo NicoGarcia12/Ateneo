@@ -8,6 +8,7 @@ export type PartialProfessor = {
     firstName: string;
     lastName: string;
     emailActivated: boolean;
+    emailVerifiedAt: Date | null;
     role: Role;
 } | null;
 
@@ -22,6 +23,7 @@ export const LoginProfessorHelper = async (email: string): Promise<PartialProfes
                 firstName: true,
                 lastName: true,
                 emailActivated: true,
+                emailVerifiedAt: true,
                 role: true
             }
         });

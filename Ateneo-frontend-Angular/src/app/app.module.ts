@@ -15,6 +15,8 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { ModalDialogModule } from './ui/components/modal-dialog/modal-dialog.module';
 import { ForgotPasswordModule } from './ui/pages/forgot-password/forgot-password.module';
 import { ResetPasswordModule } from './ui/pages/reset-password/reset-password.module';
+import { VerifyEmailModule } from './ui/pages/verify-email/verify-email.module';
+import { VerifyEmailSentModule } from './ui/pages/verify-email-sent/verify-email-sent.module';
 import { AuthInterceptor } from './ui/shared/auth.interceptor';
 
 @NgModule({
@@ -30,6 +32,8 @@ import { AuthInterceptor } from './ui/shared/auth.interceptor';
         DashboardModule,
         ForgotPasswordModule,
         ResetPasswordModule,
+        VerifyEmailModule,
+        VerifyEmailSentModule,
         AppRoutingModule,
         HttpClientModule,
         MatSnackBarModule,

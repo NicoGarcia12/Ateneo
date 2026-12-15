@@ -40,7 +40,9 @@ async function main(professorPassword: string) {
             lastName: 'Demo',
             email: 'profesor.demo@example.com',
             password: hashedPassword,
-            emailActivated: true
+            emailActivated: true,
+            // El profesor demo entra sin pasar por el mail de verificación
+            emailVerifiedAt: new Date()
         }
     });
 

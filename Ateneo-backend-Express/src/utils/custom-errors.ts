@@ -28,7 +28,10 @@ export class UnauthorizedError extends Error {
 export class ForbiddenError extends Error {
     public readonly statusCode = 403;
 
-    constructor(message: string) {
+    constructor(
+        message: string,
+        public readonly code?: string
+    ) {
         super(message);
         this.name = 'ForbiddenError';
     }
