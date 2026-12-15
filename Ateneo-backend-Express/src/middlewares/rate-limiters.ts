@@ -1,11 +1,16 @@
-import { rateLimit, RateLimitRequestHandler } from 'express-rate-limit';
+import type { Request } from 'express';
+import { ipKeyGenerator, rateLimit, RateLimitRequestHandler } from 'express-rate-limit';
 import { RESET_CODE_VALIDITY_MINUTES } from 'src/utils/generate-reset-password-code';
+import { normalizeEmailKey } from 'src/utils/normalize-email';
 
 const MS_PER_MINUTE = 60 * 1000;
 const TOO_MANY_REQUESTS_STATUS = 429;
 
 const PASSWORD_MAX_FAILED_ATTEMPTS = 5;
 const PASSWORD_ATTEMPT_WINDOW_MINUTES = 15;
+
+// Tope por IP sumando todos los mails: frena a quien prueba una contraseña contra muchas cuentas desde la misma red
+export const LOGIN_IP_MAX_FAILURES = 30;
 
 const RESET_CODE_MAX_FAILED_ATTEMPTS = 5;
 // Con ventana >= validez hay como mucho RESET_CODE_MAX_FAILED_ATTEMPTS fallidos por IP durante la vida de un código
@@ -22,15 +27,18 @@ interface LimiterParams {
     windowMinutes: number;
     skipSuccessfulRequests: boolean;
     message: string;
+    // Sin keyGenerator la clave es la IP (agrupando IPv6 por /56)
+    keyGenerator?: (req: Request) => string;
 }
 
 const createLimiter = (params: LimiterParams): RateLimitRequestHandler => {
-    const { limit, windowMinutes, skipSuccessfulRequests, message } = params;
+    const { limit, windowMinutes, skipSuccessfulRequests, message, keyGenerator } = params;
 
     return rateLimit({
         windowMs: windowMinutes * MS_PER_MINUTE,
         limit,
         skipSuccessfulRequests,
+        keyGenerator,
         standardHeaders: 'draft-8',
         legacyHeaders: false,
         statusCode: TOO_MANY_REQUESTS_STATUS,
@@ -38,12 +46,33 @@ const createLimiter = (params: LimiterParams): RateLimitRequestHandler => {
     });
 };
 
-// Una sola instancia para todas las rutas que comparan la contraseña (login y edición de perfil): comparten el cupo
-export const passwordAttemptLimiter = createLimiter({
+const PASSWORD_ATTEMPT_MESSAGE = `Demasiados intentos fallidos. Por favor, inténtalo de nuevo en ${PASSWORD_ATTEMPT_WINDOW_MINUTES} minutos`;
+
+export const loginIpLimiter = createLimiter({
+    limit: LOGIN_IP_MAX_FAILURES,
+    windowMinutes: PASSWORD_ATTEMPT_WINDOW_MINUTES,
+    skipSuccessfulRequests: true,
+    message: PASSWORD_ATTEMPT_MESSAGE
+});
+
+// Por IP + mail: agotar el cupo de una cuenta no bloquea a otros profesores que entran desde la misma red.
+// ipKeyGenerator agrupa las IPv6 por /56 (rotar dentro del bloque no da cupo nuevo); req.ip solo falta con el socket cerrado.
+// Un email que no es texto no tira acá: el controller responde su 400 de validación
+export const loginAttemptLimiter = createLimiter({
     limit: PASSWORD_MAX_FAILED_ATTEMPTS,
     windowMinutes: PASSWORD_ATTEMPT_WINDOW_MINUTES,
     skipSuccessfulRequests: true,
-    message: `Demasiados intentos fallidos. Por favor, inténtalo de nuevo en ${PASSWORD_ATTEMPT_WINDOW_MINUTES} minutos`
+    message: PASSWORD_ATTEMPT_MESSAGE,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${normalizeEmailKey(req.body?.email)}`
+});
+
+// Por IP + professorId, con cupo separado del login
+export const profileUpdateAttemptLimiter = createLimiter({
+    limit: PASSWORD_MAX_FAILED_ATTEMPTS,
+    windowMinutes: PASSWORD_ATTEMPT_WINDOW_MINUTES,
+    skipSuccessfulRequests: true,
+    message: PASSWORD_ATTEMPT_MESSAGE,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${req.params['professorId'] ?? ''}`
 });
 
 // Una sola instancia para verify-reset-code y reset-password: ambos comparan el código y deben compartir el cupo

@@ -4,12 +4,13 @@ import { LoginProfessorHandler } from 'src/handlers/professor/login-professor-ha
 import { RequestPasswordResetHandler } from 'src/handlers/professor/request-password-reset-handler';
 import { VerifyResetCodeHandler } from 'src/handlers/professor/verify-reset-code-handler';
 import { ResetPasswordHandler } from 'src/handlers/professor/reset-password-handler';
-import { passwordAttemptLimiter, passwordResetRequestLimiter, resetCodeLimiter } from 'src/middlewares/rate-limiters';
+import { loginAttemptLimiter, loginIpLimiter, passwordResetRequestLimiter, resetCodeLimiter } from 'src/middlewares/rate-limiters';
 
 // Únicas rutas sin token: index-routes monta authenticate después de este router
 const publicProfessorRouter = Router();
 
-publicProfessorRouter.post('/login', passwordAttemptLimiter, LoginProfessorHandler);
+// El tope por IP va primero: los rechazos del cupo por mail (429) también le suman
+publicProfessorRouter.post('/login', loginIpLimiter, loginAttemptLimiter, LoginProfessorHandler);
 publicProfessorRouter.post('/sign-up', SignUpProfessorHandler);
 publicProfessorRouter.post('/request-password-reset', passwordResetRequestLimiter, RequestPasswordResetHandler);
 publicProfessorRouter.post('/verify-reset-code', resetCodeLimiter, VerifyResetCodeHandler);

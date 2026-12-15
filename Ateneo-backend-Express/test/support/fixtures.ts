@@ -170,12 +170,15 @@ export interface RequestOptions {
     // Header Authorization literal, para probar formatos inválidos
     authorization?: string;
     body?: object;
+    // IP del cliente vía X-Forwarded-For: solo la toma una app cargada con TRUST_PROXY (ver los specs de limitadores de #69)
+    forwardedFor?: string;
 }
 
 export const sendRequest = (app: Express, method: HttpMethod, path: string, options: RequestOptions = {}): Test => {
     let pending = request(app)[method](path);
     const authorization = options.authorization ?? (options.token === undefined ? undefined : `Bearer ${options.token}`);
     if (authorization !== undefined) pending = pending.set('Authorization', authorization);
+    if (options.forwardedFor !== undefined) pending = pending.set('X-Forwarded-For', options.forwardedFor);
     return options.body === undefined ? pending : pending.send(options.body);
 };
 
@@ -183,4 +186,27 @@ export const expectErrorResponse = (response: Response, status: 400 | 401 | 403 
     expect(response.status).toBe(status);
     expect(response.body).toEqual({ status, message: expect.any(String) });
     expect(String(response.body.message).trim()).not.toBe('');
+};
+
+// Formato de los limitadores de #62: { status, message } con los headers estándar draft-8 y Retry-After, sin los X-RateLimit-* viejos
+export const expectRateLimitedResponse = (response: Response): void => {
+    expectErrorResponse(response, 429);
+    expect(response.headers).toEqual(
+        expect.objectContaining({
+            ratelimit: expect.any(String),
+            'ratelimit-policy': expect.any(String),
+            'retry-after': expect.any(String)
+        })
+    );
+    expect(response.headers).not.toHaveProperty('x-ratelimit-limit');
+};
+
+// Con isolatedModules, importar una constante que la implementación no exporta da undefined y no un error: un for con ese
+// tope no itera y el test pasaría o fallaría por otra razón
+export const expectExportedLimits = (limits: Record<string, number>): void => {
+    for (const [name, value] of Object.entries(limits)) {
+        if (!Number.isInteger(value) || value < 1) {
+            throw new Error(`${name} tiene que exportarse como entero positivo (llegó ${String(value)})`);
+        }
+    }
 };

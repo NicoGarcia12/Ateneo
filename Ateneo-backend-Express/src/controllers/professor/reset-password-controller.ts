@@ -1,7 +1,6 @@
-import { GetProfessorResetCodeByEmailHelper } from 'src/helpers/professor/get-professor-reset-code-by-email-helper';
+import { AssertResetCodeController } from 'src/controllers/professor/assert-reset-code-controller';
 import { ResetPasswordHelper } from 'src/helpers/professor/reset-password-helper';
-import { isResetCodeValid } from 'src/utils/generate-reset-password-code';
-import { NotFoundError, UnauthorizedError, ValidationError } from 'src/utils/custom-errors';
+import { ValidationError } from 'src/utils/custom-errors';
 import { normalizeEmail } from 'src/utils/normalize-email';
 import bcrypt from 'bcrypt';
 
@@ -19,28 +18,9 @@ export const ResetPasswordController = async (params: ResetPasswordControllerPar
         throw new ValidationError('La contraseña debe tener al menos 6 caracteres');
     }
 
-    // Buscar profesor por email
     const email = normalizeEmail(params.email);
-    const professor = await GetProfessorResetCodeByEmailHelper(email);
-
-    if (!professor) {
-        throw new NotFoundError('No se encontró un profesor con ese email');
-    }
-
-    // Verificar que tenga un código de reseteo
-    if (!professor.resetPasswordCode || !professor.resetPasswordCodeCreatedAt) {
-        throw new UnauthorizedError('No hay una solicitud de reseteo de contraseña activa para este email');
-    }
-
-    // Verificar que el código no haya expirado
-    if (!isResetCodeValid(professor.resetPasswordCodeCreatedAt)) {
-        throw new UnauthorizedError('El código de verificación ha expirado. Por favor, solicita uno nuevo');
-    }
-
-    // Verificar que el código coincida
-    if (professor.resetPasswordCode !== code) {
-        throw new UnauthorizedError('El código de verificación es incorrecto');
-    }
+    // El intento que reserva un código correcto no se devuelve: el reseteo deja el contador en 0
+    await AssertResetCodeController(email, code);
 
     // Hashear la nueva contraseña
     const hashedPassword = await bcrypt.hash(newPassword, 10);

@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 // Prisma en memoria para los tests: interpreta where/select/include como Prisma para que la implementación
 // pueda consultar la base de la forma que quiera sin que el test dependa de qué helper usa.
 // Imita a PostgreSQL (Neon): los strings se comparan distinguiendo mayúsculas.
@@ -73,9 +75,16 @@ const RELATIONS: Record<ModelName, Record<string, Relation>> = {
     }
 };
 
-// Lo que Prisma devuelve para columnas con default o nullables que un create no envía; role y passwordChangedAt son de #60
+// Lo que Prisma devuelve para columnas con default o nullables que un create no envía; role y passwordChangedAt son de #60,
+// resetPasswordCodeFailedAttempts de #69
 const DEFAULTS: Partial<Record<ModelName, Row>> = {
-    professor: { role: 'PROFESSOR', resetPasswordCode: null, resetPasswordCodeCreatedAt: null, passwordChangedAt: null }
+    professor: {
+        role: 'PROFESSOR',
+        resetPasswordCode: null,
+        resetPasswordCodeCreatedAt: null,
+        resetPasswordCodeFailedAttempts: 0,
+        passwordChangedAt: null
+    }
 };
 
 const MODEL_NAMES = Object.keys(RELATIONS) as ModelName[];
@@ -126,6 +135,23 @@ const SCALAR_OPERATORS: Record<string, true> = {
 };
 
 const fold = (text: string, insensitive: boolean): string => (insensitive ? text.toLowerCase() : text);
+
+// Operaciones atómicas de Prisma sobre columnas numéricas ({ increment: 1 }...); como en SQL, sobre NULL dan NULL
+const NUMBER_OPERATIONS: Record<string, (current: number, operand: number) => number> = {
+    increment: (current, operand) => current + operand,
+    decrement: (current, operand) => current - operand,
+    multiply: (current, operand) => current * operand,
+    divide: (current, operand) => current / operand
+};
+
+const writtenScalar = (current: unknown, value: unknown): unknown => {
+    if (!isPlainObject(value)) return value;
+    if ('set' in value) return value['set'];
+    const [operation, operand] = Object.entries(value)[0] ?? [];
+    const apply = operation === undefined ? undefined : NUMBER_OPERATIONS[operation];
+    if (!apply || typeof operand !== 'number') return value;
+    return typeof current === 'number' ? apply(current, operand) : current;
+};
 
 // mode: 'insensitive' también alcanza a los operadores anidados en not
 const matchesScalar = (value: unknown, condition: unknown, inheritedInsensitive = false): boolean => {
@@ -178,11 +204,15 @@ export class FakeDb {
     subjectStudents: SubjectStudentLink[] = [];
     // Cada operación que la app pidió al cliente ("professor.findUnique", "$transaction"...); insert/patch de los tests no cuentan
     readonly calls: string[] = [];
+    // En 0 cada operación resuelve en microtareas y un pedido HTTP corre entero antes que el siguiente. Con > 0 los pedidos
+    // simultáneos se intercalan como contra PostgreSQL (#69): cada operación sigue siendo atómica, where y data se aplican juntos
+    operationLatencyMs = 0;
 
     reset(): void {
         for (const model of MODEL_NAMES) this.tables[model] = [];
         this.subjectStudents = [];
         this.calls.length = 0;
+        this.operationLatencyMs = 0;
     }
 
     insert(model: ModelName, row: Row): Row {
@@ -329,7 +359,7 @@ export class FakeDb {
             const relation = RELATIONS[model][key];
 
             if (!relation) {
-                row[key] = isPlainObject(value) && 'set' in value ? value['set'] : value;
+                row[key] = writtenScalar(row[key], value);
                 continue;
             }
             if (!isPlainObject(value)) throw new Error(`FakePrisma: escritura de relación inválida ${model}.${key}`);
@@ -415,9 +445,10 @@ export interface FakeDelegate {
 
 const createDelegate = (db: FakeDb, model: ModelName): FakeDelegate => {
     const recorded =
-        <A extends unknown[], R>(operation: string, run: (...args: A) => R) =>
-        (...args: A): R => {
+        <A extends unknown[], R>(operation: string, run: (...args: A) => Promise<R>) =>
+        async (...args: A): Promise<R> => {
             db.calls.push(`${model}.${operation}`);
+            if (db.operationLatencyMs > 0) await delay(db.operationLatencyMs);
             return run(...args);
         };
     const findFirst = async (args: Args = {}): Promise<Row | null> => {

@@ -17,6 +17,7 @@ model Professor {
   password                   String
   resetPasswordCode          String?
   resetPasswordCodeCreatedAt DateTime?
+  resetPasswordCodeFailedAttempts Int @default(0)
   passwordChangedAt          DateTime?
   emailActivated             Boolean
   role                       Role      @default(PROFESSOR)

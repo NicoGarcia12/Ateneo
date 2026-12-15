@@ -8,5 +8,8 @@ export const normalizeEmail = (email: unknown): string => {
     if (typeof email !== 'string') {
         throw new ValidationError(INVALID_EMAIL_MESSAGE);
     }
-    return email.trim().toLowerCase();
+    return normalizeEmailKey(email);
 };
+
+// Variante que no tira: para claves (limitadores) que se calculan antes de que el controller valide el body
+export const normalizeEmailKey = (email: unknown): string => (typeof email === 'string' ? email.trim().toLowerCase() : '');
